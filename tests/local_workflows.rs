@@ -425,3 +425,68 @@ fn terminal_checkout_and_revision_diff_aliases_match() {
     );
     assert!(ok(&p.0, &["diff", "main", "alternative"]).contains("rotor.step"));
 }
+
+#[test]
+fn export_preserves_binary_and_native_file_bytes_from_either_revision() {
+    let source = Project::initialized();
+    let temporary = tempfile::tempdir().unwrap();
+    let dest = temporary.path().join("result.bin");
+    fs::create_dir(source.0.join("data")).unwrap();
+    let path = "data/model [v1].raw";
+    let before = vec![0xA5; 8 * 1024 * 1024 + 11];
+    source.write(path, &before);
+    ok(&source.0, &["commit", "-m", "Binary baseline"]);
+    let after = b"\0revision\xff\n\0";
+    source.write(path, after);
+    ok(&source.0, &["commit", "-m", "Binary variation"]);
+    ok(
+        &source.0,
+        &[
+            "export-file",
+            "HEAD~1",
+            path,
+            "--output",
+            dest.to_str().unwrap(),
+        ],
+    );
+    assert_eq!(fs::read(&dest).unwrap(), before);
+    assert!(!invoke(
+        &source.0,
+        &[
+            "export-file",
+            "HEAD",
+            path,
+            "--output",
+            dest.to_str().unwrap()
+        ]
+    )
+    .status
+    .success());
+    assert_eq!(fs::read(&dest).unwrap(), before);
+    let second = temporary.path().join("restored.raw");
+    ok(
+        &source.0,
+        &[
+            "export-file",
+            "HEAD",
+            path,
+            "--output",
+            second.to_str().unwrap(),
+        ],
+    );
+    assert_eq!(fs::read(&second).unwrap(), after);
+    let missing = temporary.path().join("missing");
+    assert!(!invoke(
+        &source.0,
+        &[
+            "export-file",
+            "HEAD",
+            "data/absent.step",
+            "--output",
+            missing.to_str().unwrap()
+        ]
+    )
+    .status
+    .success());
+    assert!(!missing.exists());
+}

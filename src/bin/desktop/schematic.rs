@@ -284,3 +284,19 @@ pub fn parse(bytes: &[u8]) -> Result<Scene, String> {
         objects,
     })
 }
+
+/// Recognize the Digital Canvas "Save circuit JSON" and checkpoint files by their content signature.
+pub(super) fn standalone_digital(bytes: &[u8]) -> Option<Result<Scene, String>> {
+    let value: Value = serde_json::from_slice(bytes).ok()?;
+    if value.get("format")?.as_str()? != "engacademi.logic" {
+        return None;
+    }
+    if value["version"].as_u64() != Some(2) {
+        return Some(Err("Unsupported Eng Academi logic version".into()));
+    }
+    let mut objects = BTreeMap::new();
+    Some(graph(&value, true, &mut objects).map(|()| Scene {
+        kind: Kind::Circuit,
+        objects,
+    }))
+}

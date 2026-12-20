@@ -147,7 +147,7 @@ impl WebsiteBranches {
         self.files.poll();
         let next = match &self.files {
             Load::Idle => Some(Vec::new()),
-            Load::Ready(page) => projects::draw_files(ui, page),
+            Load::Ready(page) => projects::draw_files(ui, page, slug),
             Load::Failed(reason) => {
                 ui.label(reason);
                 ui.button("Retry branch files").clicked().then(Vec::new)

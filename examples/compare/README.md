@@ -7,3 +7,5 @@ Regenerate the watertight OBJ files with `python generate_mesh.py` using NumPy a
 [Sample builder](../../packaging/demo.py)
 
 Each branch also contains `plate.eacad.json`, a paired website CAD checkpoint. The fixtures use the website's `packDesign`, `encodeDrawing`, `drawingHash` and `parseCheckpoint` functions. The SolidCraft box uses a named width parameter and an explicit height expression. The embedded metric DXF has a line on layer Plate and a circle on layer Bore with stable entity handles. The width changes from 70 to 74 mm, the height from 6 to 8 mm and the bore diameter from 26 to 38 mm.
+
+The VCD fixture uses a 1 ns timescale and a shared clock. The revised enable signal rises at tick 55 instead of tick 35. It exercises time-aligned logic waveforms independently of the analog filter.

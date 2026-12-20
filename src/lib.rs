@@ -3,16 +3,20 @@ use std::ffi::OsString;
 use std::path::Path;
 
 pub mod account;
+pub mod formats;
 mod history;
 pub mod local;
 pub mod porcelain;
 pub mod projects;
 pub mod remote;
-pub const SAMPLE_PROJECT: &str = "Mounting flange 0.4";
+pub const SAMPLE_PROJECT: &str = "Mounting flange 0.5";
 
 pub const HELP: &str = "Trunk • Engineering simulation version control
 Usage: trunk [-C PROJECT_DIRECTORY] COMMAND [ARGS]
 
+  formats [FILENAME]        Show website formats and their available reviews
+  export-file REV PATH --output NEW_FILE
+                            Save the exact bytes of one revision file
   auth login                Sign in with your Eng Academi username and password
   auth status | logout      Show your verified account or remove the saved login
   project list [--search TEXT] [--archived] [--cursor CURSOR]
@@ -71,6 +75,7 @@ pub fn execute_with_session(
         None if args.is_empty() => return Ok(HELP.to_owned()),
         Some("help" | "--help" | "-h") => return Ok(HELP.to_owned()),
         Some("--version" | "-V") => return Ok(format!("trunk {}\n", env!("CARGO_PKG_VERSION"))),
+        Some("formats") => return formats::command(&args[1..]),
         Some("auth") => return account::command(&args[1..]),
         _ => {}
     }

@@ -172,6 +172,7 @@ pub fn changes(root: &Path, base: &str, head: &str) -> Result<Vec<Change>, Strin
 }
 
 pub enum Preview {
+    Document(super::formats::Document),
     Cad(super::cad::Document),
     Objects(super::scene::Scene),
     Absent,
@@ -203,10 +204,41 @@ fn blob(root: &Path, id: &str, path: &str) -> Result<Preview, String> {
     if super::cad::supported(path) {
         return super::cad::parse(path, &bytes).map(Preview::Cad);
     }
-    if super::scene::priority(path) < 2 {
-        return super::scene::parse(path, &bytes).map(Preview::Objects);
+    if extension == "json" {
+        if let Some(scene) = super::schematic::standalone_digital(&bytes) {
+            return scene.map(Preview::Objects);
+        }
     }
-    if matches!(extension.as_str(), "png" | "jpg" | "jpeg") {
+    if super::scene::priority(path) < 2 {
+        match super::scene::parse(path, &bytes) {
+            Ok(scene) => return Ok(Preview::Objects(scene)),
+            Err(message) if extension == "stl" => {
+                if let Some(doc) = super::formats::inspect(path, &bytes) {
+                    return doc.map(Preview::Document);
+                }
+                if !bytes.contains(&0) {
+                    if let Ok(source) = std::str::from_utf8(&bytes) {
+                        if !source
+                            .trim_start()
+                            .get(..5)
+                            .is_some_and(|start| start.eq_ignore_ascii_case("solid"))
+                            && !source
+                                .chars()
+                                .any(|ch| ch.is_control() && !ch.is_whitespace())
+                        {
+                            let mut doc = super::formats::Document::new("Stimulus source");
+                            doc.field("Lines", source.lines().count().to_string());
+                            doc.excerpt(source);
+                            return Ok(Preview::Document(doc));
+                        }
+                    }
+                }
+                return Err(message);
+            }
+            Err(message) => return Err(message),
+        }
+    }
+    if raster_format(path) {
         let mut reader = ImageReader::new(Cursor::new(bytes))
             .with_guessed_format()
             .map_err(|e| e.to_string())?;
@@ -229,13 +261,21 @@ fn blob(root: &Path, id: &str, path: &str) -> Result<Preview, String> {
             &image,
         )));
     }
-    if extension == "csv" {
+    if table_format(path) {
         if bytes.contains(&0) {
             return Ok(Preview::Note(
                 "CSV encoding unsupported. Export as UTF-8.".into(),
             ));
         }
-        return super::sheets::parse(&bytes).map(Preview::Sheet);
+        return if extension == "tsv" {
+            super::sheets::parse_delimited(&bytes, b'\t')
+        } else {
+            super::sheets::parse(&bytes)
+        }
+        .map(Preview::Sheet);
+    }
+    if let Some(doc) = super::formats::inspect(path, &bytes) {
+        return doc.map(Preview::Document);
     }
     if !bytes.contains(&0) {
         if let Ok(text) = std::str::from_utf8(&bytes) {
@@ -252,6 +292,29 @@ fn blob(root: &Path, id: &str, path: &str) -> Result<Preview, String> {
         }
     }
     Ok(Preview::Note(format!("{detail}\nBinary artifact")))
+}
+
+pub(super) fn raster_format(path: &str) -> bool {
+    let extension = Path::new(path)
+        .extension()
+        .and_then(|s| s.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    matches!(
+        extension.as_str(),
+        "png" | "jpg" | "jpeg" | "webp" | "ppm" | "gif" | "bmp"
+    )
+}
+
+pub(super) fn table_format(path: &str) -> bool {
+    matches!(
+        Path::new(path)
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .map(str::to_ascii_lowercase)
+            .as_deref(),
+        Some("csv" | "tsv")
+    )
 }
 
 pub fn previews(root: &Path, change: &Change) -> [Preview; 2] {
@@ -311,7 +374,7 @@ mod tests {
             matches!(get("design.step"), [Preview::Text(a),Preview::Text(b)] if a == "old geometry" && b == "new geometry")
         );
         assert!(
-            matches!(get("obsolete.bin"), [Preview::Note(a), Preview::Absent] if a.contains("2 bytes"))
+            matches!(get("obsolete.bin"), [Preview::Document(a), Preview::Absent] if a.value("File bytes")==Some("2") && a.value("Header bytes")==Some("00 FF"))
         );
         assert!(
             matches!(get("response.csv"), [Preview::Absent, Preview::Sheet(t)] if t.row_count() == 3)

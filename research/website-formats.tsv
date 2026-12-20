@@ -1,0 +1,312 @@
+space	pattern	operation	review	source
+Analog and circuits	.cir	project export	Circuit model source	_front/engacademy-fe/lib/community/design-exports.ts
+Analog and circuits	.easim.json	project export	Engineering document fields	_front/engacademy-fe/lib/community/design-exports.ts
+Analog and circuits	.json	export	Engineering document fields	_front/engacademy-fe/app/components/simulation/CircuitControls.tsx
+Analog and circuits	.kicad_sch	project export	Native KiCad design	_front/engacademy-fe/lib/community/design-exports.ts
+Analog and circuits	.net	project export	Circuit model source	_front/engacademy-fe/lib/community/design-exports.ts
+Analog and circuits	.sp	project export	Circuit model source	_front/engacademy-fe/lib/community/design-exports.ts
+Analog and circuits	.spc	project export	Circuit model source	_front/engacademy-fe/lib/community/design-exports.ts
+Calculators	.csv	export	Revision sheets and chart	_front/engacademy-fe/app/components/simulation/CalculatorResultTables.tsx
+Calculators	.csv	import	Revision sheets and chart	_front/engacademy-fe/app/components/simulation/WorkbenchUI.tsx
+Calculators	.html	export	Source or structured text	_front/engacademy-fe/app/components/simulation/FundamentalCalculator.tsx
+Calculators	.json	export	Engineering document fields	_front/engacademy-fe/app/components/simulation/CalculatorInputFiles.tsx
+Calculators	.json	import	Engineering document fields	_front/engacademy-fe/app/components/simulation/CalculatorInputFiles.tsx
+Calculators	.tsv	import	Revision sheets and chart	_front/engacademy-fe/app/components/simulation/WorkbenchUI.tsx
+Calculators	.txt	import	Source or structured text	_front/engacademy-fe/app/components/simulation/WorkbenchUI.tsx
+Connected project files	.bmp	provider media route	Raster preview	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.c	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.cc	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.cjs	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.cjsx	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.cpp	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.css	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.csv	provider text route	Revision sheets and chart	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.cts	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.ctsx	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.docx	provider media route	Office package structure	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.env	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.env.*	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.gif	provider media route	Raster preview	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.gitignore	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.go	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.h	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.hpp	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.htm	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.html	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.ini	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.ipynb	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.java	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.jpeg	provider media route	Raster preview	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.jpg	provider media route	Raster preview	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.js	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.json	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.jsx	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.kt	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.log	provider text route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.m4a	provider media route	Media metadata	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.md	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.mjs	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.mjsx	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.mkv	provider media route	Media metadata	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.mov	provider media route	Media metadata	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.mp3	provider media route	Media metadata	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.mp4	provider media route	Media metadata	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.mts	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.mtsx	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.ogg	provider media route	Media metadata	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.pdf	provider media route	Document metadata	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.png	provider media route	Raster preview	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.pptx	provider media route	Office package structure	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.py	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.rb	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.rs	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.scss	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.sh	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.sql	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.sv	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.toml	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.ts	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.tsv	provider text route	Revision sheets and chart	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.tsx	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.txt	provider text route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.v	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.vhd	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.vhdl	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.wav	provider media route	Media metadata	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.webm	provider media route	Media metadata	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.webp	provider media route	Raster preview	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.xlsx	provider media route	Office package structure	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.xml	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.yaml	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	.yml	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	cmakelists.txt	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	dockerfile	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Connected project files	makefile	provider source route	Source or structured text	_front/engacademy-fe/lib/community/file-classification.ts
+Digital and FPGA	.bin	export	Memory or firmware inspection	_front/engacademy-fe/app/components/simulation/FPGALab.tsx
+Digital and FPGA	.bin	import	Memory or firmware inspection	_front/engacademy-fe/app/components/simulation/DigitalRunConditions.tsx
+Digital and FPGA	.board.json	export	Engineering document fields	_front/engacademy-fe/app/components/simulation/FPGALab.tsx
+Digital and FPGA	.csv	import	Revision sheets and chart	_front/engacademy-fe/app/components/simulation/RTLAuthoringTools.tsx
+Digital and FPGA	.hex	import	Simulation memory or Intel HEX firmware	_front/engacademy-fe/app/components/simulation/DigitalRunConditions.tsx
+Digital and FPGA	.json	export	Engineering document fields	_front/engacademy-fe/app/components/simulation/DigitalCanvasWorkspace.tsx
+Digital and FPGA	.json	import	Engineering document fields	_front/engacademy-fe/app/components/simulation/DigitalCanvasWorkspace.tsx
+Digital and FPGA	.mem	import	Memory or firmware inspection	_front/engacademy-fe/app/components/simulation/DigitalRunConditions.tsx
+Digital and FPGA	.mif	import	Memory or firmware inspection	_front/engacademy-fe/app/components/simulation/DigitalRunConditions.tsx
+Digital and FPGA	.py	import	Source or structured text	_front/engacademy-fe/app/components/simulation/DigitalBenchCompare.tsx
+Digital and FPGA	.sv	export	HDL and testbench source	_front/engacademy-fe/app/components/simulation/DigitalCanvasWorkspace.tsx
+Digital and FPGA	.sv	import	HDL and testbench source	_front/engacademy-fe/app/components/simulation/DigitalBenchCompare.tsx
+Digital and FPGA	.txt	import	Source or structured text	_front/engacademy-fe/app/components/simulation/DigitalHDLEditor.tsx
+Digital and FPGA	.v	import	HDL and testbench source	_front/engacademy-fe/app/components/simulation/DigitalBenchCompare.tsx
+ECE workspace	.c	import	Source or structured text	_front/engacademy-fe/app/components/simulation/SpaceWorkspace.tsx
+ECE workspace	.cpp	import	Source or structured text	_front/engacademy-fe/app/components/simulation/SpaceWorkspace.tsx
+ECE workspace	.csv	export	Revision sheets and chart	_front/engacademy-fe/app/components/simulation/GraphResultExplorer.tsx
+ECE workspace	.easim.json	import	Engineering document fields	_front/engacademy-fe/app/components/simulation/NativeDesignFiles.tsx
+ECE workspace	.eawave.json	saved waveform	Saved waveform and recording metadata	_front/engacademy-fe/lib/community/saved-waveform.ts
+ECE workspace	.h	import	Source or structured text	_front/engacademy-fe/app/components/simulation/SpaceWorkspace.tsx
+ECE workspace	.json	export	Engineering document fields	_front/engacademy-fe/app/components/simulation/DesignUtilities.tsx
+ECE workspace	.json	import	Engineering document fields	_front/engacademy-fe/app/components/simulation/ElectricalInspector.tsx
+ECE workspace	.json	retained run output	Engineering document fields	backend/app/services/space_artifacts.py
+ECE workspace	.py	import	Source or structured text	_front/engacademy-fe/app/components/simulation/SpaceWorkspace.tsx
+ECE workspace	.sdf	import	Source or structured text	_front/engacademy-fe/app/components/simulation/SpaceWorkspace.tsx
+ECE workspace	.sv	import	HDL and testbench source	_front/engacademy-fe/app/components/simulation/SpaceWorkspace.tsx
+ECE workspace	.svh	import	HDL and testbench source	_front/engacademy-fe/app/components/simulation/SpaceWorkspace.tsx
+ECE workspace	.txt	import	Source or structured text	_front/engacademy-fe/app/components/simulation/RunConditionImport.tsx
+ECE workspace	.v	import	HDL and testbench source	_front/engacademy-fe/app/components/simulation/SpaceWorkspace.tsx
+ECE workspace	.vh	import	HDL and testbench source	_front/engacademy-fe/app/components/simulation/SpaceWorkspace.tsx
+ECE workspace	.vhd	import	HDL and testbench source	_front/engacademy-fe/app/components/simulation/SpaceWorkspace.tsx
+ECE workspace	.vhdl	import	HDL and testbench source	_front/engacademy-fe/app/components/simulation/SpaceWorkspace.tsx
+ECE workspace	.xlsx	export	Office package structure	_front/engacademy-fe/app/components/simulation/SavedGraphReview.tsx
+ECE workspace	.zip	export	Archive member inventory	_front/engacademy-fe/app/components/simulation/IndustryProjectFiles.tsx
+Industry project interchange	.asc	import	Circuit model source	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.asy	import	Circuit model source	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.cir	import	Circuit model source	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.coe	import	Memory or firmware inspection	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.dat	import	Vendor results, text or binary metadata	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.do	import	Source or structured text	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.dsn	import	Stored vendor artifact	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.f	import	Source or structured text	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.fft	import	Stored vendor artifact	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.fst	import	Stored vendor artifact	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.h	import	Source or structured text	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.hex	import	Simulation memory or Intel HEX firmware	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.inc	import	Circuit model source	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.jpeg	import	Raster preview	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.jpg	import	Raster preview	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.json	import	Engineering document fields	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.kicad_sch	import	Native KiCad design	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.lib	import	Circuit model source	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.log	import	Source or structured text	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.md	import	Source or structured text	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.mem	import	Memory or firmware inspection	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.mif	import	Memory or firmware inspection	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.mod	import	Circuit model source	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.net	import	Circuit model source	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.olb	import	Stored vendor artifact	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.opj	import	Source or structured text	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.out	import	Source or structured text	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.pdf	import	Document metadata	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.plt	import	Source or structured text	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.png	import	Raster preview	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.ppm	import	Raster preview	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.py	import	Source or structured text	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.qip	import	Source or structured text	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.qpf	import	Source or structured text	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.qsf	import	Source or structured text	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.raw	import	Stored vendor artifact	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.sch	import	Circuit model source	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.sdc	import	Source or structured text	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.sdf	import	Source or structured text	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.sdo	import	Source or structured text	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.sp	import	Circuit model source	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.spc	import	Circuit model source	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.stl	import	LTspice stimulus or STL mesh, identified by contents	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.stm	import	Circuit model source	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.sub	import	Circuit model source	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.sv	import	HDL and testbench source	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.svh	import	HDL and testbench source	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.tcl	import	Source or structured text	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.txt	import	Source or structured text	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.v	import	HDL and testbench source	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.vcd	import	Logic waveform transitions	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.vh	import	HDL and testbench source	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.vhd	import	HDL and testbench source	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.vhdl	import	HDL and testbench source	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.vho	import	HDL and testbench source	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.vo	import	HDL and testbench source	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.webp	import	Raster preview	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.wlf	import	Stored vendor artifact	_front/engacademy-fe/lib/simulation/industry-files.ts
+Industry project interchange	.zip	import	Archive member inventory	_front/engacademy-fe/lib/simulation/industry-files.ts
+Materials	.csv	export	Revision sheets and chart	_front/engacademy-fe/app/components/materials/DecisionReport.tsx
+Materials	.decision.json	export	Engineering document fields	_front/engacademy-fe/app/components/materials/DecisionReport.tsx
+Materials	.eamat.json	import	Engineering document fields	_front/engacademy-fe/app/components/materials/OpenStudy.tsx
+Materials	.eamat.json	project document	Engineering document fields	_front/engacademy-fe/app/components/materials/OpenStudy.tsx
+Materials	.html	export	Source or structured text	_front/engacademy-fe/app/components/materials/DecisionReport.tsx
+Materials	.json	export	Engineering document fields	_front/engacademy-fe/app/components/materials/MaterialsWorkspace.tsx
+Materials	.json	import	Engineering document fields	_front/engacademy-fe/app/components/materials/AssemblyPanel.tsx
+Materials	.step	import	CAD exchange inspection	_front/engacademy-fe/app/components/materials/AssemblyPanel.tsx
+Materials	.stp	import	CAD exchange inspection	_front/engacademy-fe/app/components/materials/AssemblyPanel.tsx
+Materials	.svg	export	Source or structured text	_front/engacademy-fe/app/components/materials/PlotCanvas.tsx
+Materials	.xlsx	export	Office package structure	_front/engacademy-fe/app/components/materials/DecisionReport.tsx
+Materials	material-assignment.json	export	Engineering document fields	_front/engacademy-fe/app/components/materials/MaterialsWorkspace.tsx
+Materials	material-decision.json	export	Engineering document fields	_front/engacademy-fe/app/components/materials/MaterialsWorkspace.tsx
+Mechanical	.3mf	solid export	Archive member inventory	_front/engacademy-fe/lib/community/design-exports.ts
+Mechanical	.csv	export	Revision sheets and chart	_front/engacademy-fe/app/components/mechanical/studies/MeasuredCurvePanel.tsx
+Mechanical	.csv	import	Revision sheets and chart	_front/engacademy-fe/app/components/mechanical/studies/MeasuredCurvePanel.tsx
+Mechanical	.dat	import	Solver output or measurement text	_front/engacademy-fe/app/components/mechanical/studies/ContactDeck.tsx
+Mechanical	.dwg	drawing export	CAD exchange inspection	_front/engacademy-fe/lib/community/design-exports.ts
+Mechanical	.dwg	import	CAD exchange inspection	_front/engacademy-fe/app/components/mechanical/CADCraftWorkspace.tsx
+Mechanical	.dxf	drawing export	CAD model or drawing	_front/engacademy-fe/lib/community/design-exports.ts
+Mechanical	.dxf	import	CAD model or drawing	_front/engacademy-fe/app/components/mechanical/CADCraftWorkspace.tsx
+Mechanical	.eacad.json	import	Engineering document fields	_front/engacademy-fe/app/components/mechanical/CADVersionControl.tsx
+Mechanical	.eadesign.json	import	Engineering document fields	_front/engacademy-fe/app/components/mechanical/CADVersionControl.tsx
+Mechanical	.gcode.txt	export	Source or structured text	_front/engacademy-fe/app/components/mechanical/studies/Manufacture.tsx
+Mechanical	.glb	export	CAD exchange inspection	_front/engacademy-fe/app/components/mechanical/LeafEnclosure.tsx
+Mechanical	.glb	solid export	CAD exchange inspection	_front/engacademy-fe/lib/community/design-exports.ts
+Mechanical	.inp	solver input	Source or structured text	_front/engacademy-fe/app/components/mechanical/studies/ContactDeck.tsx
+Mechanical	.json	export	Engineering document fields	_front/engacademy-fe/app/components/mechanical/CADVisualReview.tsx
+Mechanical	.json	import	Engineering document fields	_front/engacademy-fe/app/components/mechanical/CADCraftWorkspace.tsx
+Mechanical	.json	solid export	Engineering document fields	_front/engacademy-fe/lib/community/design-exports.ts
+Mechanical	.obj	solid export	CAD model or drawing	_front/engacademy-fe/lib/community/design-exports.ts
+Mechanical	.pdf	drawing export	Document metadata	_front/engacademy-fe/lib/community/design-exports.ts
+Mechanical	.png	drawing export	Raster preview	_front/engacademy-fe/lib/community/design-exports.ts
+Mechanical	.sc	import	CAD model or drawing	_front/engacademy-fe/app/components/mechanical/CADCraftWorkspace.tsx
+Mechanical	.sc	solid export	CAD model or drawing	_front/engacademy-fe/lib/community/design-exports.ts
+Mechanical	.sif	solver input in archive	Source or structured text	_front/engacademy-fe/app/components/mechanical/studies/coupledDeckData.ts
+Mechanical	.solidcraft	import	CAD model or drawing	_front/engacademy-fe/app/components/mechanical/CADCraftWorkspace.tsx
+Mechanical	.step	export	CAD exchange inspection	_front/engacademy-fe/app/components/mechanical/CADWorkspace.tsx
+Mechanical	.step	import	CAD exchange inspection	_front/engacademy-fe/app/components/mechanical/CADCraftWorkspace.tsx
+Mechanical	.step	solid export	CAD exchange inspection	_front/engacademy-fe/lib/community/design-exports.ts
+Mechanical	.stl	export	CAD model or drawing	_front/engacademy-fe/app/components/mechanical/CADWorkspace.tsx
+Mechanical	.stl	solid export	CAD model or drawing	_front/engacademy-fe/lib/community/design-exports.ts
+Mechanical	.stp	import	CAD exchange inspection	_front/engacademy-fe/app/components/mechanical/CADCraftWorkspace.tsx
+Mechanical	.studies.json	export	Engineering document fields	_front/engacademy-fe/app/components/mechanical/studies/StudyDeck.tsx
+Mechanical	.svg	drawing export	Source or structured text	_front/engacademy-fe/lib/community/design-exports.ts
+Mechanical	.txt	import	Source or structured text	_front/engacademy-fe/app/components/mechanical/studies/MachineControls.tsx
+Mechanical	.urdf	solid export	File contents and metadata	_front/engacademy-fe/lib/community/design-exports.ts
+Mechanical	.zip	export	Archive member inventory	_front/engacademy-fe/app/components/mechanical/studies/CoupledDeck.tsx
+Mechanical	case.json	solver input in archive	Engineering document fields	_front/engacademy-fe/app/components/mechanical/studies/coupledDeckData.ts
+Mechanical	manufacture.json	export	Engineering document fields	_front/engacademy-fe/app/components/mechanical/studies/Manufacture.tsx
+Mechanical	mechanical-run.json	export	Engineering document fields	_front/engacademy-fe/app/components/mechanical/studies/Simulation.tsx
+Mechanical	mesh.boundary	solver input in archive	File contents and metadata	_front/engacademy-fe/app/components/mechanical/studies/coupledDeckData.ts
+Mechanical	mesh.elements	solver input in archive	File contents and metadata	_front/engacademy-fe/app/components/mechanical/studies/coupledDeckData.ts
+Mechanical	mesh.header	solver input in archive	File contents and metadata	_front/engacademy-fe/app/components/mechanical/studies/coupledDeckData.ts
+Mechanical	mesh.nodes	solver input in archive	File contents and metadata	_front/engacademy-fe/app/components/mechanical/studies/coupledDeckData.ts
+Mechanical	native-inspection.json	export	Engineering document fields	_front/engacademy-fe/app/components/mechanical/studies/NativeInspection.tsx
+Mechanical	pose.json	export	Engineering document fields	_front/engacademy-fe/app/components/mechanical/studies/Animation.tsx
+Mechanical	solid-study.json	project document	Engineering document fields	_front/engacademy-fe/app/components/mechanical/studies/SolidWorkbench.tsx
+Mechanical	trajectory.json	export	Engineering document fields	_front/engacademy-fe/app/components/mechanical/studies/Animation.tsx
+Microcontrollers	.c	firmware input	Source or structured text	_front/engacademy-fe/lib/simulation/mcu-firmware-profiles.json
+Microcontrollers	.elf	firmware input	Memory or firmware inspection	_front/engacademy-fe/lib/simulation/mcu-firmware-profiles.json
+Microcontrollers	.hex	firmware input	Intel HEX firmware records	_front/engacademy-fe/lib/simulation/mcu-firmware-profiles.json
+Microcontrollers	.uf2	firmware input	Memory or firmware inspection	_front/engacademy-fe/lib/simulation/mcu-firmware-profiles.json
+PCB	.csv	export	Revision sheets and chart	_front/engacademy-fe/app/components/simulation/NativePCBTools.tsx
+PCB	.drl	import	Manufacturing artwork or drills	_front/engacademy-fe/app/components/simulation/NativePCBManufacturing.tsx
+PCB	.eapcb.json	project document	Engineering document fields	_front/engacademy-fe/lib/simulation/space/pcb-project-files.ts
+PCB	.easim.json	export	Engineering document fields	_front/engacademy-fe/app/components/simulation/PCBJamWorkspace.tsx
+PCB	.g<number>	fabrication import	Manufacturing artwork or drills	_front/engacademy-fe/lib/simulation/space/gerber-archive.ts
+PCB	.gbl	import	Manufacturing artwork or drills	_front/engacademy-fe/app/components/simulation/NativePCBManufacturing.tsx
+PCB	.gbo	import	Manufacturing artwork or drills	_front/engacademy-fe/app/components/simulation/NativePCBManufacturing.tsx
+PCB	.gbp	import	Manufacturing artwork or drills	_front/engacademy-fe/app/components/simulation/NativePCBManufacturing.tsx
+PCB	.gbr	import	Manufacturing artwork or drills	_front/engacademy-fe/app/components/simulation/NativePCBManufacturing.tsx
+PCB	.gbs	import	Manufacturing artwork or drills	_front/engacademy-fe/app/components/simulation/NativePCBManufacturing.tsx
+PCB	.ger	import	Manufacturing artwork or drills	_front/engacademy-fe/app/components/simulation/NativePCBManufacturing.tsx
+PCB	.gerber	import	Manufacturing artwork or drills	_front/engacademy-fe/app/components/simulation/NativePCBManufacturing.tsx
+PCB	.gko	import	Manufacturing artwork or drills	_front/engacademy-fe/app/components/simulation/NativePCBManufacturing.tsx
+PCB	.gm1	import	Manufacturing artwork or drills	_front/engacademy-fe/app/components/simulation/NativePCBManufacturing.tsx
+PCB	.gm2	import	Manufacturing artwork or drills	_front/engacademy-fe/app/components/simulation/NativePCBManufacturing.tsx
+PCB	.gm<number>	fabrication import	Manufacturing artwork or drills	_front/engacademy-fe/lib/simulation/space/gerber-archive.ts
+PCB	.gtl	import	Manufacturing artwork or drills	_front/engacademy-fe/app/components/simulation/NativePCBManufacturing.tsx
+PCB	.gto	import	Manufacturing artwork or drills	_front/engacademy-fe/app/components/simulation/NativePCBManufacturing.tsx
+PCB	.gtp	import	Manufacturing artwork or drills	_front/engacademy-fe/app/components/simulation/NativePCBManufacturing.tsx
+PCB	.gts	import	Manufacturing artwork or drills	_front/engacademy-fe/app/components/simulation/NativePCBManufacturing.tsx
+PCB	.json	export	Engineering document fields	_front/engacademy-fe/app/components/simulation/NativePCB3D.tsx
+PCB	.json	import	Engineering document fields	_front/engacademy-fe/app/components/simulation/NativePCBPanelRecovery.tsx
+PCB	.kicad_dru	export	Native KiCad design	_front/engacademy-fe/app/components/simulation/PCBJamWorkspace.tsx
+PCB	.kicad_dru	import	Native KiCad design	_front/engacademy-fe/app/components/simulation/PCBJamWorkspace.tsx
+PCB	.kicad_dru	project document	Native KiCad design	_front/engacademy-fe/lib/simulation/space/pcb-project-files.ts
+PCB	.kicad_mod	export	Native KiCad design	_front/engacademy-fe/app/components/simulation/FootprintDraftCanvas.tsx
+PCB	.kicad_mod	import	Native KiCad design	_front/engacademy-fe/app/components/simulation/FootprintDraftCanvas.tsx
+PCB	.kicad_pcb	export	Native KiCad design	_front/engacademy-fe/app/components/simulation/PCBJamWorkspace.tsx
+PCB	.kicad_pcb	import	Native KiCad design	_front/engacademy-fe/app/components/simulation/NativePCBTools.tsx
+PCB	.kicad_pcb	project document	Native KiCad design	_front/engacademy-fe/lib/simulation/space/pcb-project-files.ts
+PCB	.kicad_pro	export	Native KiCad design	_front/engacademy-fe/app/components/simulation/PCBJamWorkspace.tsx
+PCB	.kicad_pro	import	Native KiCad design	_front/engacademy-fe/app/components/simulation/NativeProjectEditor.tsx
+PCB	.kicad_pro	project document	Native KiCad design	_front/engacademy-fe/lib/simulation/space/pcb-project-files.ts
+PCB	.kicad_sch	export	Native KiCad design	_front/engacademy-fe/app/components/simulation/PCBJamWorkspace.tsx
+PCB	.kicad_sch	import	Native KiCad design	_front/engacademy-fe/app/components/simulation/NativeProjectEditor.tsx
+PCB	.kicad_sym	export	Native KiCad design	_front/engacademy-fe/app/components/simulation/KiCadInterchange.tsx
+PCB	.kicad_sym	import	Native KiCad design	_front/engacademy-fe/app/components/simulation/KiCadInterchange.tsx
+PCB	.otf	import	Document metadata	_front/engacademy-fe/app/components/simulation/NativeAssetScope.tsx
+PCB	.pcb-plugin.json	export	Engineering document fields	_front/engacademy-fe/app/components/simulation/NativePCBPlugins.tsx
+PCB	.pdf	import	Document metadata	_front/engacademy-fe/app/components/simulation/NativeAssetScope.tsx
+PCB	.py	import	Source or structured text	_front/engacademy-fe/app/components/simulation/NativePCBTools.tsx
+PCB	.step	import	CAD exchange inspection	_front/engacademy-fe/app/components/simulation/NativePCBModelAssets.tsx
+PCB	.stp	import	CAD exchange inspection	_front/engacademy-fe/app/components/simulation/NativePCBModelAssets.tsx
+PCB	.ttf	import	Document metadata	_front/engacademy-fe/app/components/simulation/NativeAssetScope.tsx
+PCB	.vrml	import	CAD exchange inspection	_front/engacademy-fe/app/components/simulation/NativePCBModelAssets.tsx
+PCB	.wrl	import	CAD exchange inspection	_front/engacademy-fe/app/components/simulation/NativePCBModelAssets.tsx
+PCB	.xln	import	Manufacturing artwork or drills	_front/engacademy-fe/app/components/simulation/NativePCBManufacturing.tsx
+PCB	.xnc	import	Manufacturing artwork or drills	_front/engacademy-fe/app/components/simulation/NativePCBManufacturing.tsx
+PCB	.zip	export	Archive member inventory	_front/engacademy-fe/app/components/simulation/PCBActionPlugin.tsx
+PCB	.zip	import	Archive member inventory	_front/engacademy-fe/app/components/simulation/NativePCBManufacturing.tsx
+PCB	eng-academi-pcb-link.json	project companion	Engineering document fields	_front/engacademy-fe/lib/simulation/space/pcb-archive-files.ts
+PCB	manifest.json	fabrication archive manifest	Engineering document fields	_front/engacademy-fe/lib/simulation/space/gerber-archive.ts
+Project files	.csv	project upload	Revision sheets and chart	backend/app/services/community_storage.py
+Project files	.docx	project upload	Office package structure	backend/app/services/community_storage.py
+Project files	.jpeg	project upload	Raster preview	backend/app/services/community_storage.py
+Project files	.jpg	project upload	Raster preview	backend/app/services/community_storage.py
+Project files	.mp3	project upload	Media metadata	backend/app/services/community_storage.py
+Project files	.mp4	project upload	Media metadata	backend/app/services/community_storage.py
+Project files	.pdf	project upload	Document metadata	backend/app/services/community_storage.py
+Project files	.png	project upload	Raster preview	backend/app/services/community_storage.py
+Project files	.pptx	project upload	Office package structure	backend/app/services/community_storage.py
+Project files	.txt	project upload	Source or structured text	backend/app/services/community_storage.py
+Project files	.wav	project upload	Media metadata	backend/app/services/community_storage.py
+Project files	.webm	project upload	Media metadata	backend/app/services/community_storage.py
+Project files	.webp	project upload	Raster preview	backend/app/services/community_storage.py
+Project files	.xlsx	project upload	Office package structure	backend/app/services/community_storage.py
+Systems and signals	.csv	export	Revision sheets and chart	_front/engacademy-fe/app/components/simulation/SignalAnalysisPanel.tsx
+Systems and signals	.csv	import	Revision sheets and chart	_front/engacademy-fe/app/components/simulation/SignalWorkbench.tsx
+Systems and signals	.json	import	Engineering document fields	_front/engacademy-fe/app/components/simulation/SystemsModelLibrary.tsx
+Systems and signals	.json	pinned model package	Engineering document fields	backend/app/services/space_catalog.py
+Systems and signals	.tsv	import	Revision sheets and chart	_front/engacademy-fe/app/components/simulation/SignalWorkbench.tsx
+Systems and signals	.txt	import	Source or structured text	_front/engacademy-fe/app/components/simulation/SignalWorkbench.tsx

@@ -44,9 +44,131 @@ pub use branches::{simulation_branches, SimulationBranch};
 
 #[derive(Deserialize)]
 pub struct WebsiteFile {
+    pub id: u64,
+    #[serde(default)]
+    pub mime: String,
     pub name: String,
     pub size: u64,
     pub version: u32,
+}
+
+impl WebsiteFile {
+    pub fn website_url(&self, slug: &str) -> Option<String> {
+        let base = workspace_url(slug)?;
+        if self.id == 0 {
+            return None;
+        }
+        let name = self.name.to_lowercase();
+        let mime = self
+            .mime
+            .split(';')
+            .next()
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase();
+        let extension = name.rsplit_once('.').map_or("", |(_, e)| e);
+        let route = if name.ends_with(".eamat.json") {
+            "toolbox?stream=materials&asset="
+        } else if name.ends_with(".eacad.json")
+            || name.ends_with(".eadesign.json")
+            || matches!(extension, "dxf" | "dwg" | "sc" | "solidcraft")
+        {
+            "toolbox?stream=mechanical&asset="
+        } else if name.ends_with(".eapcb.json")
+            || matches!(
+                extension,
+                "kicad_pcb" | "kicad_sch" | "asc" | "cir" | "net" | "sp" | "spc"
+            )
+        {
+            "toolbox?stream=electrical&circuit_asset="
+        } else if name.ends_with(".eawave.json") || name.ends_with(".easim.json") {
+            "toolbox?asset="
+        } else if matches!(
+            extension,
+            "pptx"
+                | "xlsx"
+                | "docx"
+                | "pdf"
+                | "png"
+                | "jpg"
+                | "jpeg"
+                | "webp"
+                | "gif"
+                | "bmp"
+                | "mp4"
+                | "webm"
+                | "mov"
+                | "mkv"
+                | "mp3"
+                | "wav"
+                | "ogg"
+                | "m4a"
+        ) || mime.starts_with("image/")
+            || mime.starts_with("video/")
+            || mime.starts_with("audio/")
+            || mime == "application/pdf"
+            || mime.starts_with("application/vnd.openxmlformats-officedocument")
+            || mime.starts_with("application/vnd.google-apps.")
+        {
+            "media?asset="
+        } else if matches!(
+            mime.as_str(),
+            "text/x-python"
+                | "text/javascript"
+                | "text/x-c"
+                | "text/x-shellscript"
+                | "application/json"
+                | "application/javascript"
+                | "application/xml"
+        ) || matches!(
+            extension,
+            "js" | "jsx"
+                | "ts"
+                | "tsx"
+                | "cjs"
+                | "mjs"
+                | "cts"
+                | "mts"
+                | "py"
+                | "c"
+                | "cpp"
+                | "cc"
+                | "h"
+                | "hpp"
+                | "rs"
+                | "go"
+                | "java"
+                | "kt"
+                | "rb"
+                | "sh"
+                | "sql"
+                | "json"
+                | "yaml"
+                | "yml"
+                | "html"
+                | "htm"
+                | "css"
+                | "scss"
+                | "md"
+                | "toml"
+                | "ini"
+                | "sv"
+                | "v"
+                | "vhd"
+                | "vhdl"
+                | "xml"
+                | "ipynb"
+        ) || matches!(
+            name.as_str(),
+            "makefile" | "dockerfile" | "cmakelists.txt" | ".gitignore" | ".env"
+        ) || name.starts_with(".env.")
+        {
+            "github?asset="
+        } else {
+            "media?asset="
+        };
+        Some(format!("{base}/{route}{}", self.id))
+    }
 }
 
 #[derive(Deserialize)]
@@ -89,7 +211,7 @@ pub fn files(
         || page
             .items
             .iter()
-            .any(|f| f.name.is_empty() || f.name.chars().any(char::is_control))
+            .any(|f| f.id == 0 || f.name.is_empty() || f.name.chars().any(char::is_control))
         || page
             .next_cursor
             .is_some_and(|next| next == 0 || before.is_some_and(|current| next >= current))

@@ -96,11 +96,11 @@ fn handle(mut conn: TcpStream) {
             ),
             "/community/projects/mech/files?folder=12" => (
                 "200 OK",
-                r#"{"items":[{"name":"tune.csv","size":800,"version":3}],"next_cursor":null}"#,
+                r#"{"items":[{"id":1,"name":"tune.csv","size":800,"version":3}],"next_cursor":null}"#,
             ),
             "/community/projects/mech/files" => (
                 "200 OK",
-                r#"{"items":[{"name":"model.stl","size":4096,"version":2}],"next_cursor":112}"#,
+                r#"{"items":[{"id":2,"name":"model.stl","size":4096,"version":2}],"next_cursor":112}"#,
             ),
             "/community/projects/mech/files?before=112" => {
                 ("200 OK", r#"{"items":[],"next_cursor":null}"#)

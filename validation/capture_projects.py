@@ -36,8 +36,8 @@ def main():
                          "role": "maintainer", "summary": "Bench supply qualification",
                          "lifecycle": "active", "archived": False}
             elif self.path == "/community/projects/power-converter/files":
-                value = {"items": [{"name": "buck-converter.easim.json", "size": 1560, "version": 3},
-                                   {"name": "sweep.csv", "size": 624, "version": 1}], "next_cursor": None}
+                value = {"items": [{"id": 3, "name": "buck-converter.easim.json", "size": 1560, "version": 3},
+                                   {"id": 4, "name": "sweep.csv", "size": 624, "version": 1}], "next_cursor": None}
             elif self.path == "/community/projects/power-converter/folders":
                 value = {"items": [{"id": 25, "simulation_branch": "switching", "simulation_state": "active",
                                     "simulation_sources": ["main"], "simulation_creator": {"name": "Ari Lin"}}], "next_cursor": 25}
@@ -45,7 +45,7 @@ def main():
                 value = {"items": [{"id": 20, "simulation_branch": "main", "simulation_state": "active",
                                     "simulation_creator": {"name": "Sam Lau"}}], "next_cursor": None}
             elif self.path == "/community/projects/power-converter/files?folder=25":
-                value = {"items": [{"name": "switching.easim.json", "size": 2048, "version": 2}], "next_cursor": None}
+                value = {"items": [{"id": 5, "name": "switching.easim.json", "size": 2048, "version": 2}], "next_cursor": None}
             else:
                 self.send_error(404)
                 return
@@ -63,7 +63,7 @@ def main():
         threading.Thread(target=server.serve_forever, daemon=True).start()
         runner = Path(temp) / "projects-verification.exe"
         shutil.copyfile(executable(), runner)
-        sample = Path(temp) / "examples" / "Mounting flange 0.4"
+        sample = Path(temp) / "examples" / "Mounting flange 0.5"
         subprocess.run([sys.executable, ROOT / "packaging/demo.py", sample], check=True)
         local_app_data = Path(temp) / "user-data"
         copy = local_app_data / "Eng Academi/Trunk/Projects" / f"local-{server.server_port}-7/mounting-flange"

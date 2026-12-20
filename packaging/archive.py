@@ -23,7 +23,7 @@ def main():
     archive = dest / ("Trunk-" + main_pkg["version"] + "-windows-x64.zip")
     with tempfile.TemporaryDirectory(dir=dest) as stage:
         temp = Path(stage) / archive.name
-        sample = Path(stage) / "Mounting flange 0.4"
+        sample = Path(stage) / "Mounting flange 0.5"
         make_sample(sample)
         with zipfile.ZipFile(temp, "w", compression=zipfile.ZIP_DEFLATED, strict_timestamps=False) as out:
             for binary in ("trunk.exe", "trunk-gui.exe"):
@@ -32,6 +32,7 @@ def main():
             out.write(root / "packaging" / "layout.md", "layout.md")
             out.write(root / "src" / "README.md", "commands.md")
             out.write(root / "REMOTE.md", "project-sync.md")
+            out.write(root / "research/website-formats.tsv", "website-formats.tsv")
             out.write(root / "packaging/Install-Trunk.ps1", "Install-Trunk.ps1")
             out.write(root / "assets/brand/Podkova-OFL.txt", "notices/eng-academi-fonts/Podkova-OFL.txt")
             for path in (root / "examples").rglob("*"):

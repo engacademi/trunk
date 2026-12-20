@@ -225,6 +225,13 @@ pub(super) fn changes(a: &Object, b: &Object) -> Vec<Edit> {
     edits
 }
 pub(super) fn snapshot(obj: &Object) -> Vec<String> {
+    if obj.properties.contains_key("PCB feature") {
+        return obj
+            .properties
+            .iter()
+            .map(|(name, value)| format!("{name}  {value}"))
+            .collect();
+    }
     if matches!(obj.shape, Shape::Wire(_)) {
         return vec![
             format!("Source pin  {}", endpoint(obj, true)),

@@ -31,7 +31,7 @@ def make_sample(destination):
         "Orbit the committed OBJ and inspect the change to the 26 mm bore, widened to 38 mm. "
         "The electrical example changes C1 in the Eng Academi filter design from 1 to 2.2 µF. "
         "The Gmsh input is a simplified unchamfered solid. The CSV gives the analytic remaining "
-        "area across the cylindrical hub at several axial positions, in mm and mm².\n",
+        "area across the cylindrical hub at several axial positions, in mm and mm². The VCD timing example compares two digital enable delays.\n",
         encoding="utf-8")
     for bore, branch, message in [(26, "main", "Record the 26 mm flange and filter"),
                                   (38, "wide-bore", "Widen the bore and tune the filter")]:
@@ -57,6 +57,7 @@ For i In {{0:3}}
 EndFor
 '''
         (destination / "designs/flange.geo").write_text(geometry, encoding="utf-8")
+        shutil.copyfile(specimens / branch / "drive.vcd", destination / "results/drive.vcd")
         area = math.pi * (26.53 ** 2 - (bore / 2) ** 2)
         rows = ["height_mm,section_mm2", *(f"{z},{area:.3f}" for z in (11, 14, 17, 20, 23))]
         (destination / "results/section.csv").write_bytes(("\n".join(rows) + "\n").encode())
@@ -68,7 +69,7 @@ EndFor
     git("switch", "--quiet", "main")
     git("fsck", "--full")
     expected = {b"designs/filter.easim.json", b"designs/flange.geo", b"designs/flange.obj",
-                b"designs/plate.eacad.json", b"results/section.csv"}
+                b"designs/plate.eacad.json", b"results/section.csv", b"results/drive.vcd"}
     if git("status", "--porcelain") or set(git("diff", "--name-only", "main", "wide-bore").splitlines()) != expected:
         raise RuntimeError("Sample project has unexpected revisions or changes")
     # Users set their own project author before making additional commits.

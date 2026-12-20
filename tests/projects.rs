@@ -127,3 +127,42 @@ fn active_branches_span_folder_pages_and_keep_the_recorded_sources_and_creator()
         "tune.csv\tv3\t800 B\n"
     );
 }
+
+#[test]
+fn native_asset_links_follow_the_website_file_classifier() {
+    use trunk::projects::WebsiteFile;
+    for (name, mime, route) in [
+        ("Heat.EAMAT.json", "", "toolbox?stream=materials&asset=42"),
+        ("Part 1.DXF", "", "toolbox?stream=mechanical&asset=42"),
+        (
+            "Board.KICAD_PCB",
+            "",
+            "toolbox?stream=electrical&circuit_asset=42",
+        ),
+        ("Model.easIm.json", "", "toolbox?asset=42"),
+        (
+            "Filter.asc",
+            "",
+            "toolbox?stream=electrical&circuit_asset=42",
+        ),
+        ("Cooling.step", "", "media?asset=42"),
+        ("Results.xlsx", "", "media?asset=42"),
+        ("script", "text/x-python; charset=utf-8", "github?asset=42"),
+        ("circuit.sv", "", "github?asset=42"),
+    ] {
+        let mut file = WebsiteFile {
+            id: 42,
+            name: name.into(),
+            mime: mime.into(),
+            size: 350,
+            version: 3,
+        };
+        assert_eq!(
+            file.website_url("sample").unwrap(),
+            format!("https://www.engacademi.org/community/projects/sample/workspace/{route}")
+        );
+        assert!(file.website_url("../outside").is_none());
+        file.id = 0;
+        assert!(file.website_url("sample").is_none());
+    }
+}

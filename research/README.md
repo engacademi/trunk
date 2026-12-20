@@ -1,5 +1,7 @@
 # How Trunk uses Git
 
+The [website file format catalog](website-formats.tsv) maps file pickers, output writers and project file routes to Trunk's local review capabilities. [Coverage and verification](../validation/formats.md)
+
 Git already supplies the expensive correctness work behind version control. An engineering project needs a way to bind the repository to a website project, record solver inputs and outputs together, and review changes in engineering units. Those responsibilities fit in the Rust client and the project service. Git can continue to own the object database, worktree updates, merge state and network protocol.
 
 ## Review scope

@@ -22,6 +22,10 @@ struct Capture {
 
 /// Look up the live button label and click its screen position.
 pub(super) fn button_position(ctx: &egui::Context, label: &str) -> Option<egui::Pos2> {
+    matching_label(ctx, |text| text == label)
+}
+
+fn matching_label(ctx: &egui::Context, matches: impl Fn(&str) -> bool) -> Option<egui::Pos2> {
     let layers = ctx.memory(|memory| memory.layer_ids().collect::<Vec<_>>());
     ctx.graphics(|graphics| {
         layers
@@ -32,7 +36,7 @@ pub(super) fn button_position(ctx: &egui::Context, label: &str) -> Option<egui::
                     let egui::Shape::Text(text) = &entry.shape else {
                         return None;
                     };
-                    (text.galley.job.text.trim() == label)
+                    matches(text.galley.job.text.trim())
                         .then(|| text.pos + text.galley.size() * 0.5)
                 })
             })
@@ -182,6 +186,58 @@ impl App for Capture {
                     }
                 }
             }
+        } else if self.mode == "format-board" {
+            if self.app.ready && self.app.job.is_none() && self.app.format_review.is_none() {
+                self.click = button_position(ctx, "filter.kicad_pcb");
+            }
+            let pad = matching_label(ctx, |text| {
+                text.starts_with("V1 · Pad 1") && text.contains("→")
+            });
+            let track = matching_label(ctx, |text| {
+                text.starts_with("Track ·") && text.contains("→")
+            });
+            let side = button_position(ctx, "Side by side");
+            let detail = matching_label(ctx, |text| text.starts_with("Target  4.795, 11.855"));
+            let blank = side.map(|pos| egui::pos2(ctx.screen_rect().right() - 42., pos.y + 82.));
+            let visible = |pos: egui::Pos2| {
+                button_position(ctx, "Review merge").is_some_and(|footer| pos.y < footer.y - 16.)
+                    && ctx.screen_rect().shrink(12.).contains(pos)
+            };
+            if self.app.format_review.is_some() && button_position(ctx, "Board layout").is_some() {
+                match self.corner_stage {
+                    0 if pad.is_some_and(visible) && track.is_some_and(visible) => {
+                        self.click = pad;
+                        self.corner_stage = 1;
+                    }
+                    1 if detail.is_some() => {
+                        self.click = blank;
+                        self.corner_stage = 2;
+                    }
+                    2 if detail.is_none() && track.is_some_and(visible) => {
+                        self.click = track;
+                        self.corner_stage = 3;
+                    }
+                    3 if detail.is_some() => {
+                        self.click = blank;
+                        self.corner_stage = 4;
+                    }
+                    _ => {}
+                }
+            }
+            self.corner_stage == 4
+                && detail.is_none()
+                && pad.is_some_and(visible)
+                && track.is_some_and(visible)
+        } else if self.mode == "format-vcd" {
+            if self.app.format_review.is_some() {
+                button_position(ctx, "Waveforms").is_some()
+                    && button_position(ctx, "Value change dump").is_some()
+            } else {
+                if self.app.ready && self.app.job.is_none() {
+                    self.click = button_position(ctx, "drive.vcd");
+                }
+                false
+            }
         } else if self.mode.starts_with("cad-") {
             if self.app.cad_review.is_none() {
                 if self.app.ready && self.app.job.is_none() {
@@ -321,6 +377,9 @@ fn native_frame() {
     let initial = PathBuf::from(env::var_os("TRUNK_CAPTURE_PROJECT").expect("Fixture path"));
     let mode = env::var("TRUNK_CAPTURE_VIEW").unwrap();
     let mut options = window_options();
+    if mode == "format-board" {
+        options.viewport = options.viewport.with_inner_size([1240., 850.]);
+    }
     if mode == "narrow" {
         options.viewport = options.viewport.with_inner_size([720., 520.]);
     }
@@ -332,7 +391,10 @@ fn native_frame() {
         options,
         Box::new(move |cc| {
             Ok(Box::new(Capture {
-                app: Desktop::start(&cc.egui_ctx, (mode == "welcome").then_some(initial)),
+                app: Desktop::start(
+                    &cc.egui_ctx,
+                    matches!(mode.as_str(), "welcome" | "format-board").then_some(initial),
+                ),
                 output,
                 mode,
                 start: Instant::now(),

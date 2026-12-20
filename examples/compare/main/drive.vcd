@@ -1,0 +1,34 @@
+$version Trunk digital timing example $end
+$timescale 1 ns $end
+$scope module driver $end
+$var wire 1 ! clock $end
+$var wire 1 " enable $end
+$upscope $end
+$enddefinitions $end
+#0
+0!
+x"
+#10
+1!
+0"
+#20
+0!
+#30
+1!
+#35
+1"
+#40
+0!
+#50
+1!
+#60
+0!
+#70
+1!
+#80
+0!
+#90
+1!
+#100
+0!
+0"

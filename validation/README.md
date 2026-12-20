@@ -1,5 +1,7 @@
 # Validation protocol
 
+[Trunk 0.5 simulation file coverage and verification](formats.md)
+
 [Trunk 0.4 desktop review, Windows captures and qualification](ui-review-0.4.md)
 
 Website baseline `b86174e928be160562605947bf471421bb610b26`. Runtime baseline is unmodified Git for Windows 2.42.0.windows.2 on this host. Source study uses the supplied installer’s upstream series, Git v2.56.1. These are distinct revisions. Record the tested Rust client version, Git version and platform with the results.

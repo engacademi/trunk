@@ -10,6 +10,14 @@ mod cad_view;
 mod canvas;
 #[path = "desktop/electrical.rs"]
 mod electrical;
+#[path = "desktop/formats.rs"]
+mod formats;
+#[path = "desktop/formats_common.rs"]
+mod formats_common;
+#[path = "desktop/formats_electrical.rs"]
+mod formats_electrical;
+#[path = "desktop/formats_engineering.rs"]
+mod formats_engineering;
 #[path = "desktop/preview.rs"]
 mod preview;
 #[path = "desktop/projects.rs"]
@@ -65,6 +73,8 @@ fn window_options() -> eframe::NativeOptions {
 
 type Job = Result<Update, String>;
 enum Update {
+    FormatReview(Box<formats::Review>),
+    SavedFile(String),
     BranchMap(branches::LocalMap),
     Website(trunk::projects::Workspace),
     WebsiteFiles(projects::WebsiteFiles),
@@ -127,6 +137,7 @@ struct Desktop {
     previews: Vec<View>,
     canvas: Option<canvas::Canvas>,
     workbook: Option<Box<sheets::Workbook>>,
+    format_review: Option<Box<formats::Review>>,
     cad_review: Option<Box<cad_view::Review>>,
     status: Vec<working::File>,
     notice: String,
@@ -210,6 +221,7 @@ impl Desktop {
         self.canvas = None;
         self.workbook = None;
         self.cad_review = None;
+        self.format_review = None;
         self.selected = None;
     }
     fn choose_project(&mut self) {
@@ -411,13 +423,20 @@ impl Desktop {
         self.canvas = None;
         self.workbook = None;
         self.cad_review = None;
+        self.format_review = None;
         let change = self.changes[index].clone();
         self.spawn(move |p| {
             let sides = preview::previews(&p, &change);
             if cad::supported(&change.path) {
                 return Ok(Update::Cad(Box::new(cad_view::Review::new(sides))));
             }
-            if change.path.to_ascii_lowercase().ends_with(".csv") {
+            if sides
+                .iter()
+                .any(|side| matches!(side, Preview::Document(_)))
+            {
+                return Ok(Update::FormatReview(Box::new(formats::Review::new(sides))));
+            }
+            if preview::table_format(&change.path) {
                 return Ok(Update::Sheets(Box::new(sheets::Workbook::new(sides))));
             }
             let scenes = match sides {
@@ -541,6 +560,12 @@ impl Desktop {
                     self.fetch_preview(first);
                 }
             }
+            Ok(Update::FormatReview(review)) => self.format_review = Some(review),
+            Ok(Update::SavedFile(message)) => {
+                self.error = false;
+                self.notice = message;
+                self.notice_expires = Some(Instant::now() + Duration::from_secs(6));
+            }
             Ok(Update::Objects(pair)) => self.canvas = Some(canvas::Canvas::new(*pair)),
             Ok(Update::Cad(review)) => self.cad_review = Some(review),
             Ok(Update::Sheets(book)) => {
@@ -554,6 +579,7 @@ impl Desktop {
                         Preview::Note(t) | Preview::Text(t) => View::Text(t),
                         Preview::Absent => View::Text("File absent at this revision".into()),
                         Preview::Objects(_) => View::Text("The other revision could not be displayed as a model. See its error message.".into()),
+                        Preview::Document(_) => unreachable!("Format report has its own viewer"),
                         Preview::Cad(_) => unreachable!("CAD pair uses its own viewer"),
                         Preview::Sheet(_) => unreachable!("CSV pair uses its own viewer"),
                         Preview::Pixels(image) => View::Image(ctx.load_texture(
@@ -1388,6 +1414,52 @@ impl Desktop {
                                         ui.with_layout(
                                             egui::Layout::right_to_left(egui::Align::Center),
                                             |ui| {
+                                                ui.menu_button("Save revision…", |ui| {
+                                                    for (branch, blob) in
+                                                        [(base, &file.before), (head, &file.after)]
+                                                    {
+                                                        if blob.bytes().all(|b| b == b'0') {
+                                                            continue;
+                                                        }
+                                                        if ui
+                                                            .button(branch_label(&branch.name))
+                                                            .clicked()
+                                                        {
+                                                            ui.close_menu();
+                                                            let filename = Path::new(&file.path)
+                                                                .file_name()
+                                                                .unwrap_or_default()
+                                                                .to_string_lossy();
+                                                            if let Some(dest) =
+                                                                rfd::FileDialog::new()
+                                                                    .set_file_name(
+                                                                        filename.as_ref(),
+                                                                    )
+                                                                    .save_file()
+                                                            {
+                                                                let args = vec![
+                                                                    "export-file".into(),
+                                                                    branch.id.clone().into(),
+                                                                    file.path.clone().into(),
+                                                                    "--output".into(),
+                                                                    dest.into_os_string(),
+                                                                ];
+                                                                if let Some(auth) =
+                                                                    self.session.credential()
+                                                                {
+                                                                    self.spawn(move |root| {
+                                                                        trunk::execute_with_session(
+                                                                            &root,
+                                                                            &args,
+                                                                            Some(&auth),
+                                                                        )
+                                                                        .map(Update::SavedFile)
+                                                                    });
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                });
                                                 ui.add(
                                                     egui::Label::new(
                                                         RichText::new(&file.path)
@@ -1410,6 +1482,17 @@ impl Desktop {
                                         (branch_label(&head.name), &head.id),
                                     ],
                                     remaining,
+                                );
+                                return;
+                            }
+                            if let Some(report) = &mut self.format_review {
+                                report.show(
+                                    ui,
+                                    [
+                                        (branch_label(&base.name), &base.id),
+                                        (branch_label(&head.name), &head.id),
+                                    ],
+                                    (remaining - 130.).clamp(100., 500.),
                                 );
                                 return;
                             }
@@ -1791,6 +1874,9 @@ impl eframe::App for Desktop {
                         }
                     });
                 if background.clicked() && self.page == Page::Compare && !self.confirm {
+                    if let Some(review) = &mut self.format_review {
+                        review.leave_focus();
+                    }
                     if let Some(canvas) = &mut self.canvas {
                         canvas.leave_focus();
                     }

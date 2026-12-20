@@ -42,7 +42,12 @@ fn number(value: &str) -> Option<f64> {
 }
 
 pub(super) fn parse(bytes: &[u8]) -> Result<Table, String> {
+    parse_delimited(bytes, b',')
+}
+
+pub(super) fn parse_delimited(bytes: &[u8], delimiter: u8) -> Result<Table, String> {
     let mut reader = csv::ReaderBuilder::new()
+        .delimiter(delimiter)
         .has_headers(false)
         .flexible(true)
         .from_reader(bytes);

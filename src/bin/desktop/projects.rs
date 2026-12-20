@@ -290,7 +290,7 @@ pub(super) fn website_workspace(
                     ui.hyperlink_to("Files on website", format!("{url}/files"));
                 });
             });
-            if let Some(cursors) = draw_files(ui, files) {
+            if let Some(cursors) = draw_files(ui, files, &project.slug) {
                 action = WebsiteAction::Files(cursors);
             }
         }
@@ -298,7 +298,7 @@ pub(super) fn website_workspace(
     action
 }
 
-pub(super) fn draw_files(ui: &mut egui::Ui, files: &WebsiteFiles) -> Option<Vec<u64>> {
+pub(super) fn draw_files(ui: &mut egui::Ui, files: &WebsiteFiles, slug: &str) -> Option<Vec<u64>> {
     let mut next_page = None;
     if files.page.items.is_empty() {
         ui.label("No files here.");
@@ -314,8 +314,23 @@ pub(super) fn draw_files(ui: &mut egui::Ui, files: &WebsiteFiles) -> Option<Vec<
                             ui.with_layout(
                                 egui::Layout::left_to_right(egui::Align::Center),
                                 |ui| {
-                                    ui.add(egui::Label::new(&file.name).truncate())
-                                        .on_hover_text(&file.name);
+                                    if let Some(url) = file.website_url(slug) {
+                                        if ui
+                                            .add(
+                                                egui::Label::new(
+                                                    egui::RichText::new(&file.name)
+                                                        .color(ui.visuals().hyperlink_color),
+                                                )
+                                                .sense(egui::Sense::click())
+                                                .truncate(),
+                                            )
+                                            .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                            .on_hover_text(format!("Open {} on website", file.name))
+                                            .clicked()
+                                        {
+                                            ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+                                        }
+                                    }
                                 },
                             );
                         });
