@@ -258,6 +258,13 @@ function table(rows) {
     "</tbody></table>"
   );
 }
+function actionLabel(id, label) {
+  if (id !== "pull" && id !== "push") return esc(label);
+  const rotate = id === "push" ? ' transform="rotate(180 10 10)"' : "";
+  return '<span class="sync-command"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path' +
+    rotate + ' d="M10 3v10m-4-4 4 4 4-4M4 14v3h12v-3"/></svg><span>' +
+    esc(label) + '</span></span>';
+}
 function tray(f) {
   const controls = f.fields
     .map(
@@ -298,7 +305,7 @@ function tray(f) {
       ? "<p>" + esc(f.goal) + "</p>"
       : "") +
     '</div><footer class="flow-actions"><button class="primary">' +
-    esc(f.action) +
+    actionLabel(f.id, f.action) +
     "</button></footer></form>"
   );
 }
@@ -378,7 +385,7 @@ function presentation(space, f) {
             '" class="' +
             (f.id === id ? "chosen" : "") +
             '">' +
-            byId.get(id).action +
+            actionLabel(id, byId.get(id).action) +
             "</a>",
         )
         .join("") +
@@ -391,7 +398,7 @@ function presentation(space, f) {
     ) +
     '</h1><div class="head-actions">' +
     (activeCompare
-      ? '<a href="#pull">↓ Pull</a><a href="#push">↑ Push</a>'
+      ? '<a href="#pull">' + actionLabel("pull", "Pull") + '</a><a href="#push">' + actionLabel("push", "Push") + '</a>'
       : "") +
     actions(space, f) +
     "</div></header>" +

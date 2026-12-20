@@ -39,6 +39,20 @@ async function run() {
       if (where)
         await page.screenshot({ path: path.join(where, name + ".png") });
     }
+    async function checkSyncControl(control, label) {
+      assert.equal(await control.isVisible(), true, label);
+      const fits = await control.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const icon = el.querySelector('.sync-command svg').getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(el.querySelector('.sync-command span'));
+        const text = range.getBoundingClientRect();
+        return box.left >= 0 && box.right <= innerWidth && icon.width >= 14 &&
+          icon.left >= box.left && icon.right + 4 <= text.left && text.width > 12 &&
+          text.right <= box.right && text.top >= box.top && text.bottom <= box.bottom;
+      });
+      assert.equal(fits, true, label + " icon and text must both fit");
+    }
     await open("open");
     async function checkSearch(label) {
       const field = page.getByRole("searchbox",{name:label});
@@ -265,6 +279,22 @@ async function run() {
         false,
         id,
       );
+    }
+    for (const width of [390, 720, 1240]) {
+      await page.setViewportSize({width, height: 844});
+      for (const [id, label, target] of [["pull","Pull","main"],["push","Push","wide-bore"]]) {
+        await open("geometry");
+        const control = page.getByRole("link", {name: label, exact: true});
+        await checkSyncControl(control, label);
+        await control.click();
+        await page.waitForURL(url => url.hash === "#" + id);
+        const action = label + " " + target;
+        await checkSyncControl(page.getByRole("link", {name:action, exact:true}), action);
+        const confirm = page.getByRole("button", {name:action, exact:true});
+        await checkSyncControl(confirm, action);
+        await confirm.click();
+        assert.match(await page.locator("#result").innerText(), /now points to/);
+      }
     }
     assert.deepEqual(failures, []);
     console.log(

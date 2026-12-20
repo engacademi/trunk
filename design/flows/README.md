@@ -1,5 +1,7 @@
 # Trunk desktop workspaces
 
+In Compare, **Pull** and **Push** each show a direction icon beside the action name. The same icons appear alongside the branch name when reviewing incoming or outgoing changes. The gallery checks both labels, icon spacing and click targets at widths of 390, 720 and 1,240 pixels.
+
 [Open Your projects](index.html#open) or go directly to [3D geometry](index.html#geometry) or [circuit comparison](index.html#schematic). Five workspaces cover all [75 versioning intents](../USER_FLOWS.md). Select an action to use its inline controls. The account menu at the bottom left provides My projects, Open folder and Sign out. The preview account and website project records are local examples.
 
 [Revision fixtures](../../examples/compare) contain the two OBJ meshes and EASIM circuits. The offline bundle embeds their bytes so this desktop preview opens from a file URL. The model canvas reads named groups and faces and uses per-pixel depth. The schematic reads node positions, device values, pin orientation and edges. Both use linked cameras, per-object differences and an outline overlay. The website RC specimen uses the same canvas with its own two small circuit revisions.

@@ -1916,3 +1916,66 @@ mod working_test;
 #[cfg(test)]
 #[path = "../../validation/search_interaction.rs"]
 mod search_interaction;
+
+#[cfg(test)]
+#[test]
+fn toolbar_keeps_both_labeled_sync_icons_visible() {
+    for width in [720., 1240.] {
+        let ctx = egui::Context::default();
+        theme::install(&ctx);
+        let mut app = Desktop::default();
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(width, 520.),
+            )),
+            ..Default::default()
+        };
+        let out = ctx.run(input, |ctx| {
+            app.sidebar(ctx, false);
+            egui::CentralPanel::default()
+                .frame(egui::Frame::NONE.inner_margin(egui::Margin::symmetric(22, 17)))
+                .show(ctx, |ui| app.compare(ui));
+        });
+        let bounds = |name: &str| {
+            out.shapes
+                .iter()
+                .find_map(|s| match &s.shape {
+                    egui::Shape::Text(t) if t.galley.job.text == name => {
+                        let rect = egui::Rect::from_min_size(t.pos, t.galley.size());
+                        assert!(
+                            s.clip_rect.contains_rect(rect),
+                            "{name} clipped at width {width}"
+                        );
+                        Some(rect)
+                    }
+                    _ => None,
+                })
+                .unwrap_or_else(|| panic!("{name} missing at width {width}"))
+        };
+        let title = bounds("Compare branches");
+        let pull = bounds("Pull");
+        let push = bounds("Push");
+        assert!(title.right() < pull.left() && pull.right() < push.left());
+        for (caption, direction) in [(pull, 1.), (push, -1.)] {
+            assert!(
+                out.shapes.iter().any(|s| {
+                    let egui::Shape::Path(path) = &s.shape else {
+                        return false;
+                    };
+                    let [left, tip, right] = path.points.as_slice() else {
+                        return false;
+                    };
+                    let gap = caption.left() - right.x;
+                    (5. ..=16.).contains(&gap)
+                        && left.x < tip.x
+                        && tip.x < right.x
+                        && (tip.y - right.y) * direction > 0.
+                        && (tip.y - caption.center().y).abs() < 8.
+                        && path.points.iter().all(|&p| s.clip_rect.contains(p))
+                }),
+                "Visible {caption:?} arrow missing at width {width}"
+            );
+        }
+    }
+}

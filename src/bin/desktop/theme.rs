@@ -224,11 +224,29 @@ fn icon_action(
     label: &str,
     selected: Option<bool>,
 ) -> egui::Response {
+    let caption = match icon {
+        Icon::Pull => Some("Pull"),
+        Icon::Push => Some("Push"),
+        _ => None,
+    }
+    .map(|text| {
+        ui.painter().layout_no_wrap(
+            text.into(),
+            egui::TextStyle::Button.resolve(ui.style()),
+            Color32::PLACEHOLDER,
+        )
+    });
+    let padding = ui.spacing().button_padding.x;
+    let icon_width = 14.;
+    let gap = 7.;
+    let width = caption
+        .as_ref()
+        .map_or(34., |text| padding * 2. + icon_width + gap + text.size().x);
     let response = ui.add(
         egui::Button::new("")
             .selected(selected.unwrap_or(false))
             .corner_radius(7)
-            .min_size(egui::vec2(34., 32.)),
+            .min_size(egui::vec2(width, 32.)),
     );
     response.widget_info(|| {
         if let Some(active) = selected {
@@ -243,8 +261,20 @@ fn icon_action(
         }
     });
     let painter = ui.painter();
-    let center = response.rect.center().round();
     let color = ui.style().interact(&response).fg_stroke.color;
+    let center = if let Some(text) = caption {
+        let left = response.rect.left() + padding;
+        let mid_y = response.rect.center().y;
+        painter.galley(
+            egui::pos2(left + icon_width + gap, mid_y - text.size().y / 2.),
+            text,
+            color,
+        );
+        egui::pos2(left + icon_width / 2., mid_y)
+    } else {
+        response.rect.center()
+    }
+    .round();
     let stroke = Stroke::new(1.6_f32, color);
     let at = |x, y| center + egui::vec2(x, y);
     let line = |points: &[(f32, f32)]| {

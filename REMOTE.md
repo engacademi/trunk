@@ -40,11 +40,9 @@ Fetch downloads project branches and lists their heads. Pull fetches the checked
 
 ## Host the project transport
 
-The normal backend Dockerfile includes Git. Set `PROJECTS_ENABLED=1` and `PROJECTS_TRUNK_ENABLED=1` on the API. Set `PROJECTS_TRUNK_ENABLED=1` on **every project storage/quota writer**, including workers, so their existing storage calculations include Trunk reservations. Leave accounting enabled while any Trunk allocations exist. Removing only the volume configuration takes transport offline while keeping accounting active.
+Eng Academi serves project repositories from the production Railway API. The project workspace's **Version control** tab lists pushed branch tips. Selecting a tip shows its subject, parents and changed paths. The two-parent merge view uses the first parent for the file comparison. [Production verification](validation/live-project.md)
 
-Mount a persistent, writable filesystem at an **existing absolute directory** and set `TRUNK_REPOSITORY_ROOT` to its path on every transport and project cleanup process. All replicas must access the same data with atomic rename and Git lock-file semantics. Run under the normal unprivileged service user. Back up and restore the volume with the corresponding database. The backend's additive table creation creates `community_trunk_allocations`. Deploy the matching backend before allowing clients to link. Without this setup the project endpoint returns 503. Projects that have no pushed branches share one empty read-only repository for discovery.
-
-Only active project members can read. Owners, maintainers, editors and members can push. Archiving pauses pushes and the existing project write switch pauses receive-pack. A fetch remains available during a write pause to members who can read the project. A deleted project is inaccessible during its recovery window. Restoring it reopens its history. After that window the existing permanent-purge worker removes its repository and releases its reserved storage. It defers deletion of projects with Trunk reservations if the volume configuration is unavailable.
+For a separate installation, enable project storage accounting on the API and quota writers. The production API mounts a persistent volume at `/var/lib/trunk-data` and runs Git as the application user. The API owns repository cleanup after the project's recovery period. The separate project worker can finish deleting project metadata without mounting that volume. The [website service runbook](https://github.com/engacademi/engacademi_web/blob/681577a577dd42f4d8d87cdcfe23418b7acf0077/docs/simulation/trunk-project-service.md) covers startup, permissions, accounting and recovery.
 
 | Limit | Enforcement |
 | --- | --- |

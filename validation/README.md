@@ -1,5 +1,7 @@
 # Validation protocol
 
+[Production project, desktop and terminal verification](live-project.md)
+
 [Trunk 0.5 simulation file coverage and verification](formats.md)
 
 [Trunk 0.4 desktop review, Windows captures and qualification](ui-review-0.4.md)
