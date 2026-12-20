@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.ttf binary
+*.zip binary
+# Keep the site's original SVG and upstream font notice verbatim.
+assets/brand/mark.svg whitespace=-blank-at-eol
+assets/brand/Podkova-OFL.txt whitespace=-blank-at-eol

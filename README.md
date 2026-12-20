@@ -1,0 +1,62 @@
+# Trunk
+
+Trunk versions an engineering design and its simulation results in one Git history. The Windows desktop client shows two branch revisions side by side. The Rust CLI works from PowerShell, Command Prompt and Unix shells. Both clients sign in to the same Eng Academi account and synchronize with the same website project.
+
+## Open the Windows app
+
+[Download the Windows x64 preview](preview/Trunk-0.2.0-windows-x64.zip) · [Verify the archive](preview/Trunk-0.2.0-windows-x64.zip.sha256)
+
+Extract the x64 ZIP and launch **trunk-gui.exe**. Sign in with an active Eng Academi account, open a Trunk project and choose a comparison branch. Select an artifact on the left to inspect the actual committed bytes. PNG/JPEG previews, text excerpts and compatible two-column numeric CSVs have native views on a light canvas. Other binary files show revision metadata. For a STEP model, commit the model and an exported preview together to compare the geometry visually.
+
+Use **Pull** to retrieve newer revisions, **Push** to share the current branch, or **Review merge** to inspect source and target before a merge. [Windows installation](packaging/README.md) · [User flows and interactive mockups](design/USER_FLOWS.md)
+
+## Use the operating system terminal
+
+After installing Git and Trunk on PATH, start in a directory that can hold a new working copy. Replace `motor-study` with a project slug you can access.
+
+```sh
+trunk auth login
+trunk clone motor-study motor-study
+cd motor-study
+trunk identity "Ada Engineer" "ada@example.org"
+trunk branch lower-cutoff
+trunk checkout lower-cutoff
+trunk run -- ngspice -b -r sweep.raw lowpass.cir
+trunk status
+trunk add -- lowpass.cir sweep.raw
+trunk diff --staged
+trunk commit --staged -m "Record the revised AC sweep"
+trunk push
+trunk diff main lower-cutoff
+trunk switch main
+trunk merge lower-cutoff
+trunk push
+```
+
+Branch creation requires a first commit. The example assumes a baseline RC netlist and ngspice on PATH. To begin with your own files, open the project directory and run `trunk init`, `trunk identity`, `trunk commit -m "Baseline"`, and `trunk link motor-study`. Store tool caches and generated files to omit in `.gitignore`. Use appropriate merge attributes for CAD binaries. Independent engineering validation remains necessary after changing a model.
+
+## Project service
+
+The [Eng Academi website](https://github.com/engacademi/engacademi_web) owns memberships, quota, project branches and Git transport. In the project workspace, **Files → Trunk version control** lists pushed branches. Website-native solver snapshots and saved graphs can enter Trunk through their exported design and result files. [Sign-in and project sync](REMOTE.md) · [Terminal commands](src/README.md)
+
+## Repository guide
+
+| Directory | Contents |
+| --- | --- |
+| [src](src/README.md) | Shared Rust command dispatcher, authentication, local repository, remote transport and native desktop. |
+| [assets](assets/README.md) | Eng Academi mark, Windows icon and Podkova font. |
+| [tests](tests/README.md) | CLI and account regression checks. |
+| [examples](examples/README.md) | Electrical analog, digital and mechanical input projects. |
+| [design](design/README.md) | Desktop and web proposals with the complete workflow catalog. |
+| [research](research/README.md) | Pinned Git source inventory and implementation analysis. |
+| [packaging](packaging/README.md) | Build a portable Windows distribution, install CLI commands and export mockups. |
+| [validation](validation/README.md) | Native screenshots, reproducible checks and historical performance results. |
+
+## Build
+
+Install stable Rust and Git. Windows uses the MSVC toolchain, macOS uses Xcode command-line tools, and Linux needs OpenSSL, D-Bus, windowing and OpenGL development libraries. CI defines the Linux build packages. Standard release builds use the Eng Academi production API. The explicit `development-api` feature enables a loopback identity service for integration tests. [CI workflow](.github/workflows/trunk.yml)
+
+```sh
+cargo build --locked --release --features desktop --bins
+cargo test --locked --all-features
+```

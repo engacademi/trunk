@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Trunk for Windows · Eng Academi</title>
+    <link rel="stylesheet" href="desktop.css" />
+  </head>
+  <body>
+    <main class="desktop">
+      <section class="window" aria-label="Trunk desktop application concept">
+        <header class="titlebar">
+          <img
+            class="brand-icon"
+            src="../../assets/brand/mark.svg"
+            alt=""
+          />
+          <span class="brand" aria-label="Eng Academi">ENG ACADEMi</span
+          ><span class="title-divider"></span
+          ><span class="app-name">Trunk</span>
+          <div class="window-buttons" aria-hidden="true">
+            <span class="minimize"></span><span class="maximize"></span
+            ><span class="close"></span>
+          </div>
+        </header>
+        <div class="body">
+          <aside class="sidebar">
+            <div class="project">
+              <h2>Mounting flange</h2>
+              <code>C:&#92;Work&#92;mounting-flange</code>
+            </div>
+            <div class="file-heading">
+              <h3>Changed files</h3>
+              <span>3</span>
+            </div>
+            <div class="group-name">Designs</div>
+            <a class="file" href="#compare" data-view="compare"
+              ><span class="docicon picture" aria-hidden="true">▧</span
+              >flange.png</a
+            >
+            <a class="file" href="#model" data-view="model"
+              ><span class="docicon" aria-hidden="true">◇</span>flange.step</a
+            >
+            <div class="group-name">Results</div>
+            <a class="file" href="#results" data-view="results"
+              ><span class="docicon" aria-hidden="true">∿</span>load.csv</a
+            >
+            <div class="remote"><i></i><span>Linked to Eng Academi</span></div>
+          </aside>
+          <div class="workspace">
+            <header class="toolbar">
+              <h1>Compare branches</h1>
+              <div class="sync">
+                <button
+                  data-sync="pull"
+                  title="Pull the checked-out main branch"
+                >
+                  ↓&nbsp; Pull</button
+                ><button
+                  data-sync="push"
+                  title="Push the checked-out main branch"
+                >
+                  ↑&nbsp; Push
+                </button>
+              </div>
+            </header>
+            <div class="picker-row">
+              <div class="picker">
+                <span class="field">Checked-out target</span
+                ><strong>main</strong>
+              </div>
+              <span class="direction" aria-label="Source into target">←</span>
+              <label class="picker"
+                ><span class="field">Compare with</span
+                ><select id="source">
+                  <option value="wide-bore">wide-bore</option>
+                  <option value="trunk/wide-bore">trunk/wide-bore</option>
+                </select></label
+              >
+            </div>
+            <article
+              class="compare-card"
+              id="comparison"
+              aria-live="polite"
+            ></article>
+            <footer class="actions">
+              <button id="review" class="primary">Review merge <b>→</b></button>
+            </footer>
+          </div>
+        </div>
+        <dialog id="action">
+          <form method="dialog">
+            <div id="dialog-content"></div>
+            <div class="modal-actions">
+              <button value="cancel" id="cancel">Cancel</button
+              ><button type="button" class="primary" id="confirm"></button>
+            </div>
+          </form>
+        </dialog>
+      </section>
+      <div class="taskbar" aria-hidden="true">
+        <div class="apps">
+          <span class="start-icon"><i></i><i></i><i></i><i></i></span
+          ><span class="search-icon"></span><span class="folder-icon"></span
+          ><span class="terminal-icon">›_</span
+          ><span class="task-trunk"
+            ><img
+              src="../../assets/brand/mark.svg"
+              alt=""
+          /></span>
+        </div>
+        <div class="systray">
+          <span>⌃</span><span class="battery"></span><time>14:26</time>
+        </div>
+      </div>
+    </main>
+    <script src="desktop.js"></script>
+  </body>
+</html>

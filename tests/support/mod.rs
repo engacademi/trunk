@@ -1,0 +1,90 @@
+//! Loopback HTTP account service for subprocess-level CLI tests.
+use std::{
+    io::{BufRead, BufReader, Read, Write},
+    net::{TcpListener, TcpStream},
+    process::Command,
+    sync::OnceLock,
+    thread,
+    time::Duration,
+};
+
+pub const TOKEN: &str = "fixture-bearer";
+pub fn cli() -> Command {
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_trunk"));
+    cmd.env("TRUNK_TOKEN", TOKEN).env("TRUNK_API_URL", api());
+    cmd
+}
+
+pub fn api() -> &'static str {
+    static API: OnceLock<String> = OnceLock::new();
+    API.get_or_init(|| {
+        let socket = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let api = format!("http://{}", socket.local_addr().unwrap());
+        thread::spawn(move || {
+            for conn in socket.incoming().flatten() {
+                handle(conn);
+            }
+        });
+        api
+    })
+}
+
+fn handle(mut conn: TcpStream) {
+    conn.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    let mut reader = BufReader::new(&conn);
+    let mut request = String::new();
+    if reader.read_line(&mut request).unwrap() == 0 {
+        return;
+    }
+    let mut auth = String::new();
+    let mut size = 0;
+    loop {
+        let mut line = String::new();
+        if reader.read_line(&mut line).unwrap() == 0 || line == "\r\n" {
+            break;
+        }
+        if let Some((name, value)) = line.split_once(':') {
+            match name.to_ascii_lowercase().as_str() {
+                "authorization" => auth = value.trim().to_owned(),
+                "content-length" => size = value.trim().parse().unwrap(),
+                _ => {}
+            }
+        }
+    }
+    assert!(size <= 32_768);
+    let mut body = vec![0; size];
+    reader.read_exact(&mut body).unwrap();
+    let (status, json) = if request.starts_with("GET /auth/me ") {
+        match auth.as_str() {
+            "Bearer fixture-bearer" => (
+                "200 OK",
+                r#"{"user_id":17,"user_name":"reviewer","is_active":true}"#,
+            ),
+            "Bearer inactive" => (
+                "200 OK",
+                r#"{"user_id":17,"user_name":"reviewer","is_active":false}"#,
+            ),
+            "Bearer no-identity" => ("200 OK", r#"{"user_name":"reviewer"}"#),
+            "Bearer redirect" => ("307 Temporary Redirect", ""),
+            _ => ("401 Unauthorized", "{}"),
+        }
+    } else if request.starts_with("POST /auth/token ") {
+        let fields: Vec<_> = url::form_urlencoded::parse(&body).collect();
+        if fields.as_slice()
+            == [
+                ("username".into(), "reviewer".into()),
+                ("password".into(), "test & = ✓".into()),
+            ]
+        {
+            (
+                "200 OK",
+                r#"{"access_token":"fixture-bearer","token_type":"bearer"}"#,
+            )
+        } else {
+            ("401 Unauthorized", "{}")
+        }
+    } else {
+        ("404 Not Found", "{}")
+    };
+    write!(conn,"HTTP/1.1 {status}\r\nContent-Type: application/json\r\nLocation: /redirected\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{json}",json.len()).unwrap();
+}

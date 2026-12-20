@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eng Academi · Trunk version control</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+<div class="atmosphere" aria-hidden="true"><i></i><i></i><i></i></div>
+<header class="top"><div class="top-inner">
+  <div class="wordmark" aria-label="Eng Academi"><img src="../assets/brand/mark.svg" alt=""><span>ENG ACADEMi</span></div><span class="rule"></span>
+  <strong class="product">Trunk</strong>
+  <span class="crumb">Projects <b>/</b> <strong>Instrument front end</strong></span>
+</div></header>
+<main>
+  <section class="heading">
+    <div><div class="eyebrow">Project workspace</div><h1>Version control</h1></div>
+    <div class="sync"><div class="sync-target"><span class="dot"></span> Local branch <b>filter-tune</b></div>
+      <button class="outline" data-dialog="pull"><span class="icon" aria-hidden="true">↓</span> Pull</button>
+      <button class="outline" data-dialog="push"><span class="icon" aria-hidden="true">↑</span> Push</button></div>
+  </section>
+  <section class="branches" aria-label="Branches under comparison">
+    <div class="branch"><span class="eyebrow">Merge target</span>
+      <div class="branch-line"><b>main</b><code>7bc2af1</code></div></div>
+    <div class="direction" title="Source into target" aria-label="Source into target">←</div>
+    <div class="branch"><span class="eyebrow">Compare branch</span>
+      <div class="branch-line"><b>filter-tune</b><code>a49d8c2</code></div></div>
+    <span class="branch-gap"></span><button class="link" data-dialog="branches">Change branches <span>⌄</span></button>
+  </section>
+  <section class="layout">
+    <aside>
+      <h2>Changed files <span class="count">2</span></h2>
+      <a class="file" href="#design" data-file="design"><span class="file-mark">∿</span><span><b>input-filter.cir</b><small>designs /</small></span></a>
+      <a class="file" href="#results" data-file="results"><span class="file-mark">≋</span><span><b>ac-response.csv</b><small>results /</small></span></a>
+      <div class="aside-note"><div class="eyebrow">Source commit</div><p>Lower the filter cutoff</p><code>a49d8c2</code></div>
+    </aside>
+    <article id="content" aria-live="polite"></article>
+  </section>
+</main>
+<dialog id="dialog"><form method="dialog"><p class="eyebrow">Trunk interface preview</p><h2 id="dialog-title"></h2><p id="dialog-body"></p><button class="primary">Close</button></form></dialog>
+<script src="mockup.js"></script>
+</body></html>
