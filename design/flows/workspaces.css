@@ -196,9 +196,14 @@
 #empty-projects {
   padding: 18px 8px;
 }
-.list-tools .library-search {
-  width: min(335px, 60%);
-}
+/* The text and caret start after the leading glyph at every viewport width. */
+.search-field { position:relative; display:inline-flex; width:min(310px, 100%); min-width:0; }
+.list-tools .search-field { width:min(335px, 60%); }
+.search-field::before, .search-field::after { content:""; pointer-events:none; position:absolute; color:#526954; z-index:1; }
+.search-field::before { left:12px; top:calc(50% - 6px); width:9px; height:9px; border:1.5px solid; border-radius:50%; }
+.search-field::after { left:21px; top:calc(50% + 4px); width:6px; height:1.5px; background:currentColor; transform:rotate(45deg); }
+.search-field .library-search { box-sizing:border-box; width:100%; min-height:36px; line-height:20px; padding:7px 12px 7px 36px; font:inherit; color:#233d2d; }
+.search-field .library-search::placeholder { color:#526954; opacity:1; }
 .access-card {
   max-width: 395px;
   margin: auto;

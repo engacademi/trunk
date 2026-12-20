@@ -4,11 +4,13 @@ Trunk versions an engineering design and its simulation results in one Git histo
 
 ## Open the Windows app
 
-[Download the Windows x64 preview](preview/Trunk-0.3.0-windows-x64.zip) · [Verify the archive](preview/Trunk-0.3.0-windows-x64.zip.sha256)
+[Download the Windows x64 preview](preview/Trunk-0.4.0-windows-x64.zip) · [Verify the archive](preview/Trunk-0.4.0-windows-x64.zip.sha256)
 
-Extract the x64 ZIP and launch **trunk-gui.exe**. After sign-in, My projects lists the website projects you own or collaborate on. Search, open a project, or choose **Open sample project**. The account menu at the bottom left shows your username and provides project navigation and sign-out.
+Extract the x64 ZIP and launch **trunk-gui.exe**. After sign-in, My projects lists the website projects you own or collaborate on. Select **Sign up** to create an Eng Academi account. Choose a website project or **Open sample project**. If the server exposes only the website workspace, Trunk shows its files and simulation branches. Push, pull and repository checkout require Git hosting. The account menu at the bottom left shows your username and provides project navigation and sign-out.
 
-Choose a second branch. Select a committed OBJ or STL to rotate, pan and zoom the mesh, or select an Eng Academi EASIM schematic to pan and zoom the circuit. Click a difference to focus and highlight it. **Overlay** draws the original and changed outlines in one coordinate system. Images, text, numeric CSVs and opaque binaries retain their existing views. For native STEP or other CAD formats, commit a tessellated OBJ or STL export alongside the design. [Windows account menu](validation/native-account.png) · [Interactive overlay](validation/native-overlay.png) · [Circuit comparison](validation/native-schematic.png)
+**Branches** shows the current branch, other local tips and fetched tips. Follow the parent connections or search by name, then select **Compare with current**. Linked projects also expose the website simulation branch graph, including recorded source branches and creators.
+
+Choose a second branch. Select a committed OBJ or STL to rotate, pan and zoom the mesh, or select an Eng Academi EASIM schematic to pan and zoom the circuit. Click a difference to focus and highlight it. **Overlay** draws the original and changed outlines in one coordinate system. Click blank canvas space to leave the focused difference. CSV comparisons offer a worksheet for each revision and configurable charts. Two-column numeric results open as a line plot. Eng Academi CAD checkpoints also expose native feature fields and supported drawing dimensions. For native STEP or other CAD formats, commit a tessellated OBJ or STL export alongside the design. [Windows account menu](validation/native-account.png) · [Interactive overlay](validation/native-overlay.png) · [Circuit comparison](validation/native-schematic.png)
 
 Use **Pull** to retrieve newer revisions, **Push** to share the current branch, or **Review merge** to inspect source and target before a merge. [Windows installation](packaging/README.md) · [User flows and interactive mockups](design/USER_FLOWS.md)
 

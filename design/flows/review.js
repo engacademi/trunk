@@ -74,7 +74,8 @@ const ReviewCanvas = (() => {
       o.bounds = limits(points);
       o.signature = JSON.stringify(points);
       o.label = o.id.replace(/[_-]/g, " ");
-      if (o.id === "Bore")
+      // This shipped fixture's bore is coaxial with Z and declares millimetres.
+      if (o.id === "Bore" && /^#.*millimetres/im.test(raw))
         o.diameter =
           Math.round(
             Math.min(...points.map((p) => Math.hypot(p[0], p[1]))) * 20,
@@ -143,15 +144,26 @@ const ReviewCanvas = (() => {
       const a = pair[0].objects.get(id),
         b = pair[1].objects.get(id);
       if (a && b && a.signature === b.signature) return [];
-      let detail = !a ? "Added" : !b ? "Removed" : "Geometry changed";
-      if (a && b && kind === "circuit")
-        detail =
-          a.value !== b.value
-            ? [a.value, b.value].join(" → ")
-            : "Position or connections changed";
-      if (a && b && a.diameter !== undefined && a.diameter !== b.diameter)
-        detail = a.diameter + " → " + b.diameter + " mm";
-      return [{ id, label: (b || a).label, detail }];
+      const label = (b || a).label;
+      const row = (property, detail) => ({ id, key: JSON.stringify([id, property]), label: property ? label + " · " + property : label, detail });
+      if (!a || !b) return [row("", a ? "Removed" : "Added")];
+      if (kind === "circuit") {
+        const keys = new Set([...Object.keys(a.fields), ...Object.keys(b.fields)]);
+        return Array.from(keys).filter(key => a.fields[key] !== b.fields[key]).map(key =>
+          row(key, (a.fields[key] ?? "—") + " → " + (b.fields[key] ?? "—")));
+      }
+      const records = [];
+      if (a.diameter !== undefined && b.diameter !== undefined && a.diameter !== b.diameter)
+        records.push(row("Diameter", a.diameter + " → " + b.diameter + " mm"));
+      for (let i = 0; i < 3; i++) {
+        const axis = ["X", "Y", "Z"][i];
+        for (const [type, field] of [["span", "size"], ["center", "center"]]) {
+          const start = a.bounds[field][i], end = b.bounds[field][i];
+          if (Math.abs(end - start) > .0001)
+            records.push(row(axis + " " + type, Number(start.toFixed(3)) + " → " + Number(end.toFixed(3)) + " mm"));
+        }
+      }
+      return records.length ? records : [row("", "Surface changed")];
     });
   }
   function mount(
@@ -178,20 +190,34 @@ const ReviewCanvas = (() => {
       panY,
       yaw,
       pitch,
-      selected,
+      selected, selectedRow,
       overlay = false,
       observer,
       frame = 0;
+    let beforeFocus;
     function reset() {
+      beforeFocus = null;
       center = full.center;
       zoom = 1;
       panX = 0;
       panY = 0;
       yaw = -1.02;
       pitch = 0.64;
-      selected = null;
+      selected = selectedRow = null;
     }
-    function focus(id) {
+    function leaveFocus() {
+      if (!beforeFocus) return;
+      ({ center, zoom, panX, panY, yaw, pitch } = beforeFocus);
+      selected = selectedRow = null;
+      beforeFocus = null;
+      update();
+    }
+    function focus(key) {
+      const delta = deltas.find(row => row.key === key);
+      if (!delta) return;
+      const id = delta.id;
+      selectedRow = key;
+      beforeFocus ??= { center, zoom, panX, panY, yaw, pitch };
       const objects = pair.map((s) => s.objects.get(id)).filter(Boolean);
       const box = limits(
         objects.flatMap((o) => [
@@ -220,9 +246,6 @@ const ReviewCanvas = (() => {
       canvas.height = Math.round(h * dpr);
       const ctx = canvas.getContext("2d");
       ctx.scale(dpr, dpr);
-      ctx.fillStyle = "#c4d4c6";
-      for (let x = 10; x < w; x += 16)
-        for (let y = 10; y < h; y += 16) ctx.fillRect(x, y, 1, 1);
       const m = kind === "geometry",
         side = Number(canvas.dataset.side);
       const scale =
@@ -270,7 +293,7 @@ const ReviewCanvas = (() => {
       container
         .querySelectorAll("[data-delta]")
         .forEach((b) =>
-          b.setAttribute("aria-pressed", String(selected === b.dataset.delta)),
+          b.setAttribute("aria-pressed", String(selectedRow === b.dataset.delta)),
         );
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() =>
@@ -298,7 +321,7 @@ const ReviewCanvas = (() => {
         .map(
           (d) =>
             '<button type="button" class="change-item" data-delta="' +
-            esc(d.id) +
+            esc(d.key) +
             '">' +
             esc(d.label) +
             "<span>" +
@@ -349,6 +372,9 @@ const ReviewCanvas = (() => {
           c.setPointerCapture(e.pointerId);
           drag = {
             id: e.pointerId,
+            startX: e.clientX,
+            startY: e.clientY,
+            moved: false,
             x: e.clientX,
             y: e.clientY,
             pan: e.shiftKey || e.button !== 0 || kind !== "geometry",
@@ -356,6 +382,7 @@ const ReviewCanvas = (() => {
         });
         c.addEventListener("pointermove", (e) => {
           if (!drag || drag.id !== e.pointerId) return;
+          drag.moved ||= Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 4;
           const dx = e.clientX - drag.x,
             dy = e.clientY - drag.y;
           if (drag.pan) {
@@ -368,6 +395,17 @@ const ReviewCanvas = (() => {
           drag.x = e.clientX;
           drag.y = e.clientY;
           update();
+        });
+        c.addEventListener("pointerup", (e) => {
+          if (!selected || !drag || e.pointerId !== drag.id || drag.moved || e.button !== 0) return;
+          const rect = c.getBoundingClientRect();
+          const x = Math.floor((e.clientX - rect.left) * c.width / rect.width);
+          const y = Math.floor((e.clientY - rect.top) * c.height / rect.height);
+          if (x < 0 || y < 0 || x >= c.width || y >= c.height) return;
+          const rgba = c.getContext("2d").getImageData(x - 2, y - 2, 5, 5).data;
+          if (!rgba.some((value, i) => i % 4 === 3 && value > 0)) {
+            leaveFocus();
+          }
         });
         c.addEventListener("lostpointercapture", () => {
           drag = null;
@@ -383,6 +421,10 @@ const ReviewCanvas = (() => {
           { passive: false },
         );
         c.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && selected) {
+            leaveFocus();
+            return;
+          }
           const move = {
             ArrowLeft: [-18, 0],
             ArrowRight: [18, 0],
@@ -421,6 +463,13 @@ const ReviewCanvas = (() => {
         update();
       }
     }
+    function backgroundClick(e) {
+      if (!selected || e.target.closest("button, a, input, select, label, canvas, summary, [role=dialog]")) return;
+      if (e.target.matches("#content, .review-stage, .change-heading, .merge-foot, .camera-tools")) {
+        leaveFocus();
+      }
+    }
+    document.addEventListener("click", backgroundClick);
     container.addEventListener("click", click);
     panes();
     document.fonts.ready.then(() => {
@@ -429,6 +478,7 @@ const ReviewCanvas = (() => {
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
+      document.removeEventListener("click", backgroundClick);
       container.removeEventListener("click", click);
     };
   }

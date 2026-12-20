@@ -149,9 +149,24 @@ impl Session {
         state.store(ui.ctx(), input.response.id);
         let enabled =
             !self.secret.is_empty() && (self.paste_token || !self.username.trim().is_empty());
+        ui.add_space(2.);
         let submit = ui
-            .add_enabled(enabled, super::theme::primary("Sign in"))
-            .clicked();
+            .horizontal(|ui| {
+                let sign_in = ui
+                    .add_enabled(enabled, super::theme::primary("Sign in"))
+                    .clicked();
+                if ui
+                    .button("Sign up")
+                    .on_hover_text("Create an Eng Academi account in your browser")
+                    .clicked()
+                {
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(
+                        "https://www.engacademi.org/register",
+                    ));
+                }
+                sign_in
+            })
+            .inner;
         if enabled && (enter || submit) {
             self.error = None;
             let value = std::mem::take(&mut self.secret);
@@ -166,6 +181,7 @@ impl Session {
                 .map(Arc::new)
             });
         }
+        ui.separator();
         if ui
             .link(if self.paste_token {
                 "Use a password"

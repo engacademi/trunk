@@ -42,7 +42,7 @@ let branch = "wide-bore",
 const files = [
   "designs/flange.obj",
   "designs/filter.easim.json",
-  "results/load.csv",
+  "results/section.csv",
 ];
 function go(id) {
   if (location.hash === "#" + id) route();
@@ -104,7 +104,7 @@ function navigation(space, flow) {
         [
           ["geometry", "flange.obj"],
           ["schematic", "filter.easim.json"],
-          ["curves", "load.csv"],
+          ["curves", "section.csv"],
         ]
           .map(
             ([id, label]) =>
@@ -185,7 +185,7 @@ function openLocal() {
 function signIn() {
   sidebar.innerHTML = '<header class="project"><h2>Eng Academi</h2></header>';
   content.innerHTML =
-    '<div class="access-card panel"><h1>Sign in</h1><p>Offline account preview</p><button id="demo-login" class="primary">Continue as Ari Lin</button></div>';
+    '<div class="access-card panel"><h1>Sign in</h1><p>Offline account preview</p><div class="commit-strip"><button id="demo-login" class="primary">Continue as Ari Lin</button><a class="signup" href="https://www.engacademi.org/register" target="_blank" rel="noopener noreferrer">Sign up</a></div></div>';
   document.querySelector("#demo-login").onclick = () => {
     sessionStorage.removeItem("trunk-preview-session");
     signedIn = true;
@@ -194,7 +194,7 @@ function signIn() {
 }
 function projectHome() {
   return (
-    '<div class="list-tools"><input type="search" id="project-search" class="library-search" aria-label="Search projects" placeholder="Find a project"><button id="browse" type="button">Open folder…</button></div>' +
+    '<div class="list-tools"><label class="search-field"><input type="search" id="project-search" class="library-search" aria-label="Search projects" placeholder="Find a project"></label><button id="browse" type="button">Open folder…</button></div>' +
     '<section class="project-list" aria-label="Website projects">' +
     projects
       .map(
@@ -239,7 +239,8 @@ function changesView() {
   );
 }
 function branchBar() {
-  return '<section class="branch-line"><span>Target</span><strong>main</strong><i>←</i><label>Source <select id="source"><option>wide-bore</option><option>trunk/wide-bore</option></select></label></section>';
+  const names=BranchMap.example.flatMap(r=>r.refs.filter(ref=>!ref.current).map(ref=>ref.name));
+  return '<section class="branch-line"><span>Target</span><strong>main</strong><i>←</i><label>Source <select id="source">'+names.map(n=>'<option>'+esc(n)+'</option>').join('')+'</select></label><a class="bm-link" href="#branch-manage">Branch map</a></section>';
 }
 function table(rows) {
   return (
@@ -302,9 +303,11 @@ function tray(f) {
   );
 }
 function compareView(f) {
+  if (branch === "mesh-refine") return '<section class="panel bm-heading">No design specimen for this revision.</section>';
   if (["geometry", "schematic"].includes(f.id))
     return '<div id="interactive"></div>';
-  if (["curves", "digital", "one-sided"].includes(f.id))
+  if (f.id === "curves") return '<div id="csv-review"></div>';
+  if (["digital", "one-sided"].includes(f.id))
     return (
       '<div class="panel"><div class="compare-pair">' +
       ["base", "new"]
@@ -354,7 +357,10 @@ function presentation(space, f) {
     f.id === "status" ||
     (activeCompare && !["units", "binary"].includes(f.id));
   if (space.id === "projects") body = projectHome();
-  if (space.id === "changes") body = changesView();
+  if (space.id === "changes") {
+    const mapActive=["branch-manage","create-branch","switch"].includes(f.id);
+    body = '<nav class="bm-worknav" aria-label="Working copy"><a href="#status" '+(!mapActive?'aria-current="page"':'')+'>Changes</a><a href="#branch-manage" '+(mapActive?'aria-current="page"':'')+'>Branch map</a></nav>' + (mapActive?'<section id="branch-map"></section>':changesView());
+  }
   if (space.id === "compare")
     body =
       branchBar() +
@@ -464,6 +470,8 @@ function presentation(space, f) {
       route();
     };
   }
+  const map = document.querySelector("#branch-map");
+  if (map) dispose=BranchMap.mount(map,{source:branch,compare(name){branch=name;go(current.entry || "geometry");}});
   const viewer = document.querySelector("#interactive");
   if (viewer)
     dispose = ReviewCanvas.mount(
@@ -471,6 +479,8 @@ function presentation(space, f) {
       f.id === "geometry" ? "geometry" : "circuit",
       { branches: ["main", branch] },
     );
+  const sheet = document.querySelector("#csv-review");
+  if (sheet) dispose = mountSheets(sheet, ["main", branch]);
   paintFigures();
 }
 function route() {

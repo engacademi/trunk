@@ -7,10 +7,14 @@ use std::{
 };
 use winit::platform::windows::EventLoopBuilderExtWindows;
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 enum Step {
     Home,
     Menu,
+    OpenWebsite,
+    BranchGraph,
+    BranchFiles,
+    Website,
     Open,
     Workspace,
     WorkspaceMenu,
@@ -42,6 +46,10 @@ impl Capture {
 }
 
 impl App for Capture {
+    fn clear_color(&self, visuals: &egui::Visuals) -> [f32; 4] {
+        self.app.clear_color(visuals)
+    }
+
     fn raw_input_hook(&mut self, _: &egui::Context, input: &mut egui::RawInput) {
         if let Some(pos) = self.click.take() {
             input.events.push(egui::Event::PointerMoved(pos));
@@ -60,7 +68,8 @@ impl App for Capture {
         self.app.update(ctx, frame);
         assert!(
             self.start.elapsed() < Duration::from_secs(32),
-            "Project home capture timed out: {}",
+            "Project home capture timed out in {:?}: {}",
+            self.step,
             self.app.notice
         );
         if let Some(image) = ctx.input(|i| {
@@ -69,12 +78,14 @@ impl App for Capture {
                 _ => None,
             })
         }) {
-            let name = if self.step == Step::Home {
-                "native-projects.png"
-            } else if self.step == Step::Menu {
-                "native-account.png"
-            } else {
-                "native-workspace-account.png"
+            let name = match self.step {
+                Step::Home => "native-projects.png",
+                Step::Menu => "native-account.png",
+                Step::Website => "native-website-workspace.png",
+                Step::BranchFiles => "native-website-branches.png",
+                Step::WorkspaceMenu => "native-workspace-account.png",
+                Step::SignedOut => "native-welcome.png",
+                _ => unreachable!(),
             };
             let data: Vec<_> = image.pixels.iter().flat_map(|p| p.to_array()).collect();
             image::save_buffer(
@@ -94,10 +105,24 @@ impl App for Capture {
                 }
                 Step::Menu => {
                     self.click = button_position(ctx, "ari.lin");
+                    self.step = Step::OpenWebsite;
+                }
+                Step::Website => {
+                    self.click = button_position(ctx, "My projects");
+                    assert!(self.click.is_some());
                     self.step = Step::Open;
+                }
+                Step::BranchFiles => {
+                    self.click = button_position(ctx, "Files");
+                    assert!(self.click.is_some());
+                    self.step = Step::Website;
                 }
                 Step::WorkspaceMenu => {
                     self.step = Step::SignOut;
+                }
+                Step::SignedOut => {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                    return;
                 }
                 _ => unreachable!(),
             }
@@ -115,7 +140,28 @@ impl App for Capture {
             Step::Menu if visible("Sign out") && visible("Open folder…") && !self.saving => {
                 self.capture_after_animation(ctx);
             }
-            Step::Open if !visible("Sign out") && visible("Power converter") => {
+            Step::OpenWebsite if !visible("Sign out") && visible("Power converter") => {
+                self.click = button_position(ctx, "Power converter");
+                self.step = Step::BranchGraph;
+            }
+            Step::BranchGraph if visible("switching") && visible("main") => {
+                self.click = button_position(ctx, "switching");
+                self.step = Step::BranchFiles;
+            }
+            Step::BranchFiles if visible("switching.easim.json") && !self.saving => {
+                self.capture_after_animation(ctx);
+            }
+            Step::Website
+                if visible("Open website workspace")
+                    && visible("sweep.csv")
+                    && visible("Toolbox")
+                    && !self.saving =>
+            {
+                assert!(self.app.root.is_none() && !self.app.ready);
+                assert!(visible("Bench supply qualification"));
+                self.capture_after_animation(ctx);
+            }
+            Step::Open if visible("Mounting flange") && visible("Open") => {
                 self.click = button_position(ctx, "Open");
                 assert!(self.click.is_some());
                 self.step = Step::Workspace;
@@ -140,9 +186,9 @@ impl App for Capture {
                     self.step = Step::SignedOut;
                 }
             }
-            Step::SignedOut if !self.app.signed_in && visible("Sign in to Eng Academi") => {
+            Step::SignedOut if !self.app.signed_in && visible("Sign up") && !self.saving => {
                 assert!(!visible("Power converter") && !visible("ari.lin"));
-                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                self.capture_after_animation(ctx);
             }
             _ => (),
         }

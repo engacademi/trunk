@@ -31,6 +31,21 @@ def main():
                     {"title": "Power converter", "slug": "power-converter", "role": "maintainer"},
                     {"title": "Counter timing", "slug": "counter-timing", "role": "editor"}],
                     "next_cursor": None}
+            elif self.path == "/community/projects/power-converter/workspace":
+                value = {"title": "Power converter", "slug": "power-converter",
+                         "role": "maintainer", "summary": "Bench supply qualification",
+                         "lifecycle": "active", "archived": False}
+            elif self.path == "/community/projects/power-converter/files":
+                value = {"items": [{"name": "buck-converter.easim.json", "size": 1560, "version": 3},
+                                   {"name": "sweep.csv", "size": 624, "version": 1}], "next_cursor": None}
+            elif self.path == "/community/projects/power-converter/folders":
+                value = {"items": [{"id": 25, "simulation_branch": "switching", "simulation_state": "active",
+                                    "simulation_sources": ["main"], "simulation_creator": {"name": "Ari Lin"}}], "next_cursor": 25}
+            elif self.path == "/community/projects/power-converter/folders?before=25":
+                value = {"items": [{"id": 20, "simulation_branch": "main", "simulation_state": "active",
+                                    "simulation_creator": {"name": "Sam Lau"}}], "next_cursor": None}
+            elif self.path == "/community/projects/power-converter/files?folder=25":
+                value = {"items": [{"name": "switching.easim.json", "size": 2048, "version": 2}], "next_cursor": None}
             else:
                 self.send_error(404)
                 return
@@ -48,7 +63,7 @@ def main():
         threading.Thread(target=server.serve_forever, daemon=True).start()
         runner = Path(temp) / "projects-verification.exe"
         shutil.copyfile(executable(), runner)
-        sample = Path(temp) / "examples" / "Mounting flange 0.3"
+        sample = Path(temp) / "examples" / "Mounting flange 0.4"
         subprocess.run([sys.executable, ROOT / "packaging/demo.py", sample], check=True)
         local_app_data = Path(temp) / "user-data"
         copy = local_app_data / "Eng Academi/Trunk/Projects" / f"local-{server.server_port}-7/mounting-flange"
@@ -58,10 +73,20 @@ def main():
         env = {**os.environ, "TRUNK_PROJECT_CAPTURE_DIR": str(ROOT / "validation"),
                "LOCALAPPDATA": str(local_app_data),
                "TRUNK_API_URL": f"http://127.0.0.1:{server.server_port}", "TRUNK_TOKEN": token}
-        subprocess.run([runner, "project_capture_test::signed_in_home_and_sign_out", "--ignored",
-                        "--exact", "--nocapture"], env=env, check=True, timeout=55)
-        server.shutdown()
+        try:
+            subprocess.run([runner, "project_capture_test::signed_in_home_and_sign_out", "--ignored",
+                            "--exact", "--nocapture"], env=env, check=True, timeout=55)
+        except subprocess.CalledProcessError:
+            print("Fixture requests:", requests)
+            raise
+        finally:
+            server.shutdown()
         assert requests.count("/community/projects/mine") == 1, requests
+        assert requests.count("/community/projects/power-converter/workspace") == 1
+        assert requests.count("/community/projects/power-converter/files") == 1
+        assert requests.count("/community/projects/power-converter/folders?before=25") == 1
+        assert requests.count("/community/projects/power-converter/files?folder=25") == 1
+        assert requests.count("/community/projects/power-converter/trunk/branches") == 1
 
 
 if __name__ == "__main__":

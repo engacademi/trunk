@@ -11,7 +11,7 @@ const FILE_LIMIT: usize = 8 * 1024 * 1024;
 
 // Every argument comes from the app or Git's ref/object listing. Object reads
 // use the immutable IDs in the diff, even if another checkout moves a branch.
-fn read_git(root: &Path, args: &[&str], limit: usize) -> Result<Vec<u8>, String> {
+pub(super) fn read_git(root: &Path, args: &[&str], limit: usize) -> Result<Vec<u8>, String> {
     let mut child = git_command(root)
         .args(args)
         .stdin(Stdio::null())
@@ -171,49 +171,14 @@ pub fn changes(root: &Path, base: &str, head: &str) -> Result<Vec<Change>, Strin
     Ok(rows)
 }
 
-pub struct Trace {
-    pub axes: [String; 2],
-    pub points: Vec<[f64; 2]>,
-}
-
-// Recognize only an unambiguous two-column numeric export. Other CSV files
-// keep their ordinary text preview, including multi-case or quoted tables.
-fn csv_trace(text: &str) -> Option<Trace> {
-    let mut lines = text.lines();
-    let (x, y) = lines.next()?.split_once(',')?;
-    if [x, y]
-        .iter()
-        .any(|s| s.trim().is_empty() || s.len() > 80 || s.contains([',', '"']))
-    {
-        return None;
-    }
-    let mut points = Vec::new();
-    for line in lines {
-        let (a, b) = line.split_once(',')?;
-        let x: f64 = a.trim().parse().ok()?;
-        let y: f64 = b.trim().parse().ok()?;
-        if !x.is_finite()
-            || !y.is_finite()
-            || points.len() >= 4096
-            || points.last().is_some_and(|p: &[f64; 2]| x < p[0])
-        {
-            return None;
-        }
-        points.push([x, y]);
-    }
-    (points.len() > 1).then(|| Trace {
-        axes: [x.trim().into(), y.trim().into()],
-        points,
-    })
-}
-
 pub enum Preview {
+    Cad(super::cad::Document),
     Objects(super::scene::Scene),
     Absent,
     Note(String),
     Text(String),
     Pixels(egui::ColorImage),
-    Trace(Trace),
+    Sheet(super::sheets::Table),
 }
 
 fn blob(root: &Path, id: &str, path: &str) -> Result<Preview, String> {
@@ -235,6 +200,9 @@ fn blob(root: &Path, id: &str, path: &str) -> Result<Preview, String> {
         .and_then(|e| e.to_str())
         .unwrap_or("")
         .to_ascii_lowercase();
+    if super::cad::supported(path) {
+        return super::cad::parse(path, &bytes).map(Preview::Cad);
+    }
     if super::scene::priority(path) < 2 {
         return super::scene::parse(path, &bytes).map(Preview::Objects);
     }
@@ -261,13 +229,16 @@ fn blob(root: &Path, id: &str, path: &str) -> Result<Preview, String> {
             &image,
         )));
     }
+    if extension == "csv" {
+        if bytes.contains(&0) {
+            return Ok(Preview::Note(
+                "CSV encoding unsupported. Export as UTF-8.".into(),
+            ));
+        }
+        return super::sheets::parse(&bytes).map(Preview::Sheet);
+    }
     if !bytes.contains(&0) {
         if let Ok(text) = std::str::from_utf8(&bytes) {
-            if extension == "csv" {
-                if let Some(trace) = csv_trace(text) {
-                    return Ok(Preview::Trace(trace));
-                }
-            }
             let mut excerpt: String = text
                 .lines()
                 .take(100)
@@ -291,24 +262,6 @@ pub fn previews(root: &Path, change: &Change) -> [Preview; 2] {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn charts_only_unambiguous_finite_numeric_exports() {
-        let trace = csv_trace("time (s),out (V)\r\n0,0\r\n1,0.632\r\n").unwrap();
-        assert_eq!(trace.axes, ["time (s)", "out (V)"]);
-        assert_eq!(trace.points[1], [1.0, 0.632]);
-        for text in [
-            "x,y,z\n0,1,2\n1,2,3",
-            "x,y\n0,NaN\n1,1",
-            "x,y\n2,0\n1,1",
-            "x,y\n0,2",
-            "x,y\n0,1\nlabel,2",
-        ] {
-            assert!(csv_trace(text).is_none());
-        }
-        let long = "0,1\n".repeat(4097);
-        assert!(csv_trace(&format!("x,y\n{long}")).is_none());
-    }
 
     #[test]
     fn reads_committed_blobs_for_added_changed_and_deleted_artifacts() {
@@ -361,7 +314,7 @@ mod tests {
             matches!(get("obsolete.bin"), [Preview::Note(a), Preview::Absent] if a.contains("2 bytes"))
         );
         assert!(
-            matches!(get("response.csv"), [Preview::Absent, Preview::Trace(t)] if t.points.len() == 2)
+            matches!(get("response.csv"), [Preview::Absent, Preview::Sheet(t)] if t.row_count() == 3)
         );
         assert!(
             matches!(get("render.png"), [Preview::Absent, Preview::Pixels(img)] if img.size == [8,6])

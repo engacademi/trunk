@@ -16,3 +16,9 @@ Choose **Overlay** for the original surface with original and changed outlines i
 ## Working-copy controls
 
 On Windows, `python validation/capture_windows.py --history-only` tests the native Changes & history component with egui pointer and text events, a temporary Git repository and the isolated account fixture. The test clicks a full-ID history entry, stages one of two modified files, types a message and clicks Commit staged. Independent Git reads confirm the commit contents and the other file’s unstaged working bytes.
+
+## Results and electrical changes
+
+CSV comparisons offer paired revision sheets with changed-cell shading, editable plot axes and up to four Y series. Two-column numeric files open as line charts. [CSV controls and limits](../../../validation/sheets.md)
+
+EASIM changes expose individual component parameters, reference designators, placement, rotation and wire endpoints. Select a row for its target/source values, centered object and highlight. [Electrical comparison fixtures](../../../validation/electrical.md)

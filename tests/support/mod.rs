@@ -84,6 +84,44 @@ fn handle(mut conn: TcpStream) {
             }
             _ => ("422 Unprocessable Entity", "{}"),
         }
+    } else if request.starts_with("GET /community/projects/") && auth == "Bearer fixture-bearer" {
+        match request.split_whitespace().nth(1).unwrap_or_default() {
+            "/community/projects/mech/folders" => (
+                "200 OK",
+                r#"{"items":[{"id":12,"simulation_branch":"tune","simulation_state":"active","simulation_sources":["main","bias"],"simulation_creator":{"id":17,"name":"Ada"}},{"id":11,"simulation_branch":"old","simulation_state":"merged"},{"id":10}],"next_cursor":10}"#,
+            ),
+            "/community/projects/mech/folders?before=10" => (
+                "200 OK",
+                r#"{"items":[{"id":7,"simulation_branch":"main","simulation_sources":[]},{"id":4,"simulation_branch":"abandoned","simulation_state":"closed"}],"next_cursor":null}"#,
+            ),
+            "/community/projects/mech/files?folder=12" => (
+                "200 OK",
+                r#"{"items":[{"name":"tune.csv","size":800,"version":3}],"next_cursor":null}"#,
+            ),
+            "/community/projects/mech/files" => (
+                "200 OK",
+                r#"{"items":[{"name":"model.stl","size":4096,"version":2}],"next_cursor":112}"#,
+            ),
+            "/community/projects/mech/files?before=112" => {
+                ("200 OK", r#"{"items":[],"next_cursor":null}"#)
+            }
+            "/community/projects/mech/files?before=4" => {
+                ("200 OK", r#"{"items":[],"next_cursor":4}"#)
+            }
+            "/community/projects/mech/workspace" => (
+                "200 OK",
+                r#"{"slug":"mech","role":"editor","title":"Mounting flange","summary":"Machined adapter","lifecycle":"active","archived":false}"#,
+            ),
+            "/community/projects/forbidden/workspace"
+            | "/community/projects/private/trunk/branches" => ("403 Forbidden", "{}"),
+            "/community/projects/expired/workspace" => ("401 Unauthorized", "{}"),
+            "/community/projects/retry/trunk/branches" => ("429 Too Many Requests", "{}"),
+            "/community/projects/mixed/workspace" => (
+                "200 OK",
+                r#"{"slug":"other","role":"editor","title":"Other","summary":"","lifecycle":"draft","archived":false}"#,
+            ),
+            _ => ("404 Not Found", "{}"),
+        }
     } else if request.starts_with("POST /auth/token ") {
         let fields: Vec<_> = url::form_urlencoded::parse(&body).collect();
         if fields.as_slice()

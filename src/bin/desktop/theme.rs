@@ -1,9 +1,9 @@
 use eframe::egui::{self, Color32, FontData, FontFamily, FontId, Frame, RichText, Stroke};
 
-const INK: Color32 = Color32::from_rgb(23, 51, 31);
+pub const INK: Color32 = Color32::from_rgb(23, 51, 31);
 pub const SECONDARY: Color32 = Color32::from_rgb(83, 101, 82);
 const EVERGREEN: Color32 = Color32::from_rgb(23, 107, 71);
-const BORDER: Color32 = Color32::from_rgb(220, 230, 217);
+pub const BORDER: Color32 = Color32::from_rgb(198, 213, 199);
 const BRAND: Color32 = Color32::from_rgb(16, 38, 15);
 
 fn display_family() -> FontFamily {
@@ -16,12 +16,22 @@ pub fn install(ctx: &egui::Context) -> Option<egui::TextureHandle> {
         "Podkova".into(),
         FontData::from_static(include_bytes!("../../../assets/brand/Podkova.ttf")).into(),
     );
+    // Keep Podkova first for every text style. Use a bundled fallback for
+    // mathematical symbols missing from the brand face (e.g. the change arrow).
+    let fallback = fonts.families[&FontFamily::Proportional].clone();
     for family in [
         FontFamily::Proportional,
         FontFamily::Monospace,
         display_family(),
     ] {
-        fonts.families.insert(family, vec!["Podkova".into()]);
+        let stack = fonts
+            .families
+            .entry(family)
+            .or_insert_with(|| fallback.clone());
+        stack.insert(0, "Podkova".into());
+        if !stack.iter().any(|name| name == "Hack") {
+            stack.push("Hack".into());
+        }
     }
     ctx.set_fonts(fonts);
 
@@ -136,12 +146,203 @@ pub fn primary(text: &str) -> egui::Button<'_> {
         .corner_radius(9)
 }
 
+/// Compact toolbar actions share a pointer target, keyboard behavior and spoken name.
+#[derive(Clone, Copy)]
+pub enum Icon {
+    ZoomIn,
+    ZoomOut,
+    Fit,
+    Pull,
+    Push,
+    Refresh,
+    External,
+    Previous,
+    Next,
+    Close,
+    Settings,
+    Compare,
+    Changes,
+    Branches,
+}
+
+/// Search text, placeholder and caret share one inset. The leading glyph belongs to the input.
+pub fn search_field(
+    ui: &mut egui::Ui,
+    text: &mut String,
+    hint: &str,
+    width: f32,
+) -> egui::Response {
+    let padding = egui::Margin {
+        left: 36,
+        right: 12,
+        top: 8,
+        bottom: 8,
+    };
+    let mut response = ui.add(
+        egui::TextEdit::singleline(text)
+            .hint_text(RichText::new(hint).color(SECONDARY))
+            .margin(padding)
+            .min_size(egui::vec2(0., 36.))
+            .vertical_align(egui::Align::Center)
+            .desired_width((width - padding.sum().x).max(24.))
+            .char_limit(120),
+    );
+    // egui 0.31 returns the editable text rectangle; expand it to the painted frame.
+    response.rect += padding;
+    let lens = egui::pos2(response.rect.left() + 16., response.rect.center().y - 1.);
+    let stroke = Stroke::new(1.5_f32, SECONDARY);
+    let painter = ui.painter_at(response.rect);
+    painter.circle_stroke(lens, 4.5, stroke);
+    painter.line_segment(
+        [lens + egui::vec2(3.4, 3.4), lens + egui::vec2(7., 7.)],
+        stroke,
+    );
+    response
+}
+
+pub fn icon_button(ui: &mut egui::Ui, icon: Icon, label: &str) -> egui::Response {
+    icon_action(ui, icon, label, None)
+}
+
+pub fn nav_button(
+    ui: &mut egui::Ui,
+    compact: bool,
+    icon: Icon,
+    label: &str,
+    selected: bool,
+) -> egui::Response {
+    if compact {
+        icon_action(ui, icon, label, Some(selected))
+    } else {
+        ui.selectable_label(selected, label)
+    }
+}
+
+fn icon_action(
+    ui: &mut egui::Ui,
+    icon: Icon,
+    label: &str,
+    selected: Option<bool>,
+) -> egui::Response {
+    let response = ui.add(
+        egui::Button::new("")
+            .selected(selected.unwrap_or(false))
+            .corner_radius(7)
+            .min_size(egui::vec2(34., 32.)),
+    );
+    response.widget_info(|| {
+        if let Some(active) = selected {
+            egui::WidgetInfo::selected(
+                egui::WidgetType::SelectableLabel,
+                ui.is_enabled(),
+                active,
+                label,
+            )
+        } else {
+            egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), label)
+        }
+    });
+    let painter = ui.painter();
+    let center = response.rect.center().round();
+    let color = ui.style().interact(&response).fg_stroke.color;
+    let stroke = Stroke::new(1.6_f32, color);
+    let at = |x, y| center + egui::vec2(x, y);
+    let line = |points: &[(f32, f32)]| {
+        painter.add(egui::Shape::line(
+            points.iter().map(|&(x, y)| at(x, y)).collect(),
+            stroke,
+        ));
+    };
+    match icon {
+        Icon::ZoomIn | Icon::ZoomOut => {
+            painter.circle_stroke(at(-1.5, -1.5), 5., stroke);
+            line(&[(2., 2.), (6.5, 6.5)]);
+            line(&[(-4., -1.5), (1., -1.5)]);
+            if matches!(icon, Icon::ZoomIn) {
+                line(&[(-1.5, -4.), (-1.5, 1.)]);
+            }
+        }
+        Icon::Fit => {
+            for (x, y) in [(-1., -1.), (-1., 1.), (1., -1.), (1., 1.)] {
+                line(&[(x * 2., y * 6.), (x * 6., y * 6.), (x * 6., y * 2.)]);
+            }
+        }
+        Icon::Pull | Icon::Push => {
+            let y = if matches!(icon, Icon::Pull) { 1. } else { -1. };
+            line(&[(0., -6. * y), (0., 4. * y)]);
+            line(&[(-4., 0.), (0., 4. * y), (4., 0.)]);
+            line(&[(-6., 5. * y), (-6., 7. * y), (6., 7. * y), (6., 5. * y)]);
+        }
+        Icon::Refresh => {
+            // A clockwise arc ends at the tip of its arrow. Leave the right side open.
+            let radius = 7.25;
+            let start = 0.62;
+            let end = std::f32::consts::TAU - 0.34;
+            let rim = |angle: f32| at(radius * angle.cos(), radius * angle.sin());
+            let arc = (0..=28)
+                .map(|step| rim(start + (end - start) * step as f32 / 28.))
+                .collect();
+            let stroke = Stroke::new(1.8_f32, color);
+            painter.add(egui::Shape::line(arc, stroke));
+            let tip = rim(end);
+            painter.add(egui::Shape::line(
+                vec![tip - egui::vec2(0., 5.8), tip, tip + egui::vec2(-5.8, 0.)],
+                stroke,
+            ));
+        }
+        Icon::External => {
+            line(&[(0., -4.), (-6., -4.), (-6., 6.), (4., 6.), (4., 0.)]);
+            line(&[(-1., 1.), (6., -6.), (1., -6.)]);
+            line(&[(6., -6.), (6., -1.)]);
+        }
+        Icon::Previous | Icon::Next => {
+            let x = if matches!(icon, Icon::Next) { 1. } else { -1. };
+            line(&[(-2. * x, -5.), (3. * x, 0.), (-2. * x, 5.)]);
+        }
+        Icon::Close => {
+            line(&[(-5., -5.), (5., 5.)]);
+            line(&[(-5., 5.), (5., -5.)]);
+        }
+        Icon::Settings => {
+            for (y, x) in [(-4., -2.), (0., 3.), (4., -1.)] {
+                line(&[(-7., y), (x - 2., y)]);
+                line(&[(x + 2., y), (7., y)]);
+                painter.circle_stroke(at(x, y), 1.8, stroke);
+            }
+        }
+        Icon::Compare => {
+            line(&[(-7., -5.), (7., -5.), (7., 5.), (-7., 5.), (-7., -5.)]);
+            line(&[(0., -5.), (0., 5.)]);
+        }
+        Icon::Changes => {
+            line(&[
+                (-5., -7.),
+                (1., -7.),
+                (5., -3.),
+                (5., 7.),
+                (-5., 7.),
+                (-5., -7.),
+            ]);
+            line(&[(-2., 0.), (2., 0.)]);
+            line(&[(-2., 3.), (2., 3.)]);
+        }
+        Icon::Branches => {
+            line(&[(-4., -4.), (-4., 4.)]);
+            line(&[(-4., 2.), (0., 2.), (4., -2.)]);
+            for (x, y) in [(-4., -6.), (-4., 6.), (5., -4.)] {
+                painter.circle_stroke(at(x, y), 1.9, stroke);
+            }
+        }
+    }
+    response.on_hover_text(label)
+}
+
 pub fn glass() -> Frame {
     Frame::new()
         .inner_margin(egui::Margin::symmetric(16, 12))
-        .fill(Color32::from_rgba_unmultiplied(254, 255, 250, 182))
-        .stroke(Stroke::new(1.0_f32, Color32::from_rgb(206, 219, 204)))
-        .corner_radius(9)
+        .fill(Color32::from_rgba_unmultiplied(255, 255, 254, 180))
+        .stroke(Stroke::new(1.0_f32, BORDER))
+        .corner_radius(12)
 }
 
 pub fn card(ui: &mut egui::Ui, content: impl FnOnce(&mut egui::Ui)) {
@@ -192,4 +393,50 @@ pub fn brand(ui: &mut egui::Ui, mark: Option<&egui::TextureHandle>) {
         Stroke::new(1.0_f32, BORDER),
     );
     ui.label(display("Trunk", 18.));
+}
+
+#[cfg(test)]
+mod search_checks {
+    use super::*;
+    #[test]
+    fn search_text_and_hint_clear_the_icon_at_multiple_scales() {
+        for ppp in [1., 1.5, 2.] {
+            let ctx = egui::Context::default();
+            install(&ctx);
+            ctx.set_pixels_per_point(ppp);
+            for value in ["", "flux"] {
+                let mut query = value.to_string();
+                let mut bounds = egui::Rect::NOTHING;
+                let output = ctx.run(Default::default(), |ctx| {
+                    egui::CentralPanel::default().show(ctx, |ui| {
+                        bounds = search_field(ui, &mut query, "Find a branch", 260.).rect;
+                    });
+                });
+                let expected = if value.is_empty() {
+                    "Find a branch"
+                } else {
+                    value
+                };
+                let text = output
+                    .shapes
+                    .iter()
+                    .find_map(|s| match &s.shape {
+                        egui::Shape::Text(t) if t.galley.job.text == expected => Some(t),
+                        _ => None,
+                    })
+                    .unwrap();
+                let offset = text.pos.x - bounds.left();
+                assert!(
+                    (35.0..=37.).contains(&offset),
+                    "{ppp}x {expected}: {offset}"
+                );
+                assert!(
+                    (bounds.height() - 36.).abs() < 1.,
+                    "{ppp}x {:?}",
+                    bounds.size()
+                );
+                assert!((text.pos.y + text.galley.size().y / 2. - bounds.center().y).abs() < 1.6);
+            }
+        }
+    }
 }

@@ -52,22 +52,41 @@ def main():
         threading.Thread(target=server.serve_forever, daemon=True).start()
         runner = Path(temp) / "trunk-gui-verification.exe"
         shutil.copyfile(exe, runner)
-        project = Path(temp) / "examples" / "Mounting flange 0.3"
+        project = Path(temp) / "examples" / "Mounting flange 0.4"
         subprocess.run([sys.executable, ROOT / "packaging/demo.py", project], check=True)
         env = {**os.environ, "TRUNK_CAPTURE_PROJECT": str(project),
                "TRUNK_API_URL": f"http://127.0.0.1:{server.server_port}"}
         env.pop("TRUNK_TOKEN", None)
-        subprocess.run([runner, "working_test::inspect_history_and_commit_only_staged_file",
+        if "--csv-only" not in sys.argv and "--workspace-only" not in sys.argv:
+            subprocess.run([runner, "working_test::inspect_history_and_commit_only_staged_file",
                         "--ignored", "--exact", "--nocapture"], cwd=ROOT, env={**env, "TRUNK_TOKEN": token},
                        check=True, timeout=55)
         if "--history-only" in sys.argv:
             server.shutdown()
             return
-        for view, filename in (("welcome", "native-welcome.png"), ("overlay", "native-overlay.png"), ("schematic-side", "native-circuits.png"), ("schematic", "native-schematic.png"), ("compare", "native-compare.png")):
+        csv_views = (("csv-chart", "native-csv-chart.png"), ("csv-sheets", "native-csv-sheets.png"))
+        workspace_views = (("welcome", "native-welcome.png"), ("overlay", "native-overlay.png"),
+                           ("schematic-side", "native-circuits.png"), ("schematic", "native-schematic.png"),
+                           ("narrow", "native-compare-narrow.png"), ("compare", "native-compare.png"))
+        management_views = (("branches", "native-branches.png"), ("history", "native-history.png"), ("settings", "native-settings.png"),
+                            ("merge-review", "native-merge.png"))
+        cad_views = (("cad-fields", "native-cad-fields.png"), ("cad-drawing", "native-cad-drawing.png"))
+        views = cad_views + csv_views + management_views + workspace_views
+        if "--management-only" in sys.argv:
+            views = management_views
+        elif "--cad-only" in sys.argv:
+            views = cad_views
+        elif "--csv-only" in sys.argv:
+            views = csv_views
+        elif "--workspace-only" in sys.argv:
+            views = workspace_views
+        for view, filename in views:
             output = ROOT / "validation" / filename
             temp_output = Path(temp) / filename
             if view != "welcome":
                 env["TRUNK_TOKEN"] = token
+            else:
+                env.pop("TRUNK_TOKEN", None)
             env.update(TRUNK_CAPTURE_VIEW=view, TRUNK_CAPTURE_FILE=str(temp_output))
             subprocess.run([runner, "capture_test::native_frame", "--ignored", "--exact", "--nocapture"],
                            cwd=ROOT, env=env, check=True, timeout=55)
@@ -75,7 +94,8 @@ def main():
                 raise RuntimeError("The comparison view was never authenticated")
             shutil.copyfile(temp_output, output)
             print(f"Captured {output}", flush=True)
-        subprocess.run(["git", "merge-base", "--is-ancestor", "wide-bore", "main"], cwd=project, check=True)
+        if not any(flag in sys.argv for flag in ("--csv-only", "--cad-only", "--management-only")):
+            subprocess.run(["git", "merge-base", "--is-ancestor", "wide-bore", "main"], cwd=project, check=True)
         server.shutdown()
 
 

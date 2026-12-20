@@ -1,5 +1,8 @@
 //! Immutable, bounded geometry read from individual repository blobs.
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+#[path = "metrology.rs"]
+mod metrology;
 
 pub type Point = [f32; 3];
 pub type Triangle = [Point; 3];
@@ -139,30 +142,13 @@ pub struct Delta {
     pub detail: String,
     pub properties: Vec<String>,
     pub bounds: Bounds,
-    pub outlines: [Vec<Edge>; 2],
+    pub outlines: Arc<[Vec<Edge>; 2]>,
 }
 pub struct Pair {
     pub scenes: [Scene; 2],
     pub deltas: Vec<Delta>,
     pub bounds: Bounds,
 }
-fn property_changes(a: &Object, b: &Object) -> Vec<String> {
-    let keys: BTreeSet<_> = a.properties.keys().chain(b.properties.keys()).collect();
-    keys.into_iter()
-        .filter(|k| a.properties.get(*k) != b.properties.get(*k))
-        .map(|k| {
-            let field = k.strip_prefix("params.values.").unwrap_or(k);
-            let value = |o: &Object| {
-                o.properties
-                    .get(k)
-                    .map(|v| v.chars().take(80).collect::<String>())
-                    .unwrap_or_else(|| "absent".into())
-            };
-            format!("{field}  {} to {}", value(a), value(b))
-        })
-        .collect()
-}
-
 impl Pair {
     pub fn new(scenes: [Scene; 2]) -> Self {
         let mut bounds = Bounds::default();
@@ -186,19 +172,39 @@ impl Pair {
                         let sets =
                             [left, right].map(|f| f.iter().map(face_key).collect::<BTreeSet<_>>());
                         if sets[0] == sets[1] {
+                            if a.properties.get("mesh-unit") != b.properties.get("mesh-unit") {
+                                let previous = a
+                                    .properties
+                                    .get("mesh-unit")
+                                    .map_or("unspecified", String::as_str);
+                                let next = b
+                                    .properties
+                                    .get("mesh-unit")
+                                    .map_or("unspecified", String::as_str);
+                                deltas.push(Delta {
+                                    id: id.clone(),
+                                    label: b.label.clone(),
+                                    detail: format!("Declared units {previous} → {next}"),
+                                    properties: vec![],
+                                    bounds: area,
+                                    outlines: Arc::new([outlines(left), outlines(right)]),
+                                });
+                            }
                             continue;
                         }
                         area = Bounds::default();
-                        for (i, faces) in [left, right].into_iter().enumerate() {
-                            let changed: Vec<_> = faces
+                        let changed = std::array::from_fn::<_, 2, _>(|i| {
+                            [left, right][i]
                                 .iter()
                                 .filter(|f| !sets[1 - i].contains(&face_key(f)))
                                 .copied()
-                                .collect();
+                                .collect::<Vec<_>>()
+                        });
+                        for (i, changed) in changed.iter().enumerate() {
                             for &p in changed.iter().flatten() {
                                 area.include(p);
                             }
-                            lines[i] = outlines(&changed);
+                            lines[i] = outlines(changed);
                         }
                         let edge_keys = lines.each_ref().map(|edges| {
                             edges
@@ -210,6 +216,11 @@ impl Pair {
                                 })
                                 .collect::<BTreeSet<_>>()
                         });
+                        if edge_keys[0] == edge_keys[1]
+                            && metrology::same_planar_patch(&changed[0], &changed[1])
+                        {
+                            continue;
+                        }
                         for (side, edges) in lines.iter_mut().enumerate() {
                             edges.retain(|edge| {
                                 let mut k = edge.ends.map(vertex_key);
@@ -217,22 +228,46 @@ impl Pair {
                                 !edge_keys[1 - side].contains(&k)
                             });
                         }
-                        "Surface changed".into()
+                        let measures =
+                            metrology::changes(a, b, [left, right], [&changed[0], &changed[1]]);
+                        let outlines = Arc::new(lines);
+                        for detail in measures {
+                            deltas.push(Delta {
+                                id: id.clone(),
+                                label: b.label.clone(),
+                                detail,
+                                properties: vec![],
+                                bounds: area,
+                                outlines: outlines.clone(),
+                            });
+                        }
+                        continue;
                     }
                     _ if a.properties == b.properties => continue,
                     _ => {
-                        properties = property_changes(a, b);
-                        if properties.len() == 1 {
-                            properties[0].clone()
-                        } else {
-                            format!("{} properties changed", properties.len())
+                        let edges = Arc::new(lines);
+                        for edit in super::electrical::changes(a, b) {
+                            deltas.push(Delta {
+                                id: id.clone(),
+                                label: b.label.clone(),
+                                detail: edit.summary(),
+                                properties: vec![
+                                    format!("Target  {}", edit.before),
+                                    format!("Source  {}", edit.after),
+                                ],
+                                bounds: area,
+                                outlines: edges.clone(),
+                            });
                         }
+                        continue;
                     }
                 },
                 _ => {
                     let side = usize::from(obj[0].is_none());
                     if let Shape::Surface(f) = &obj[side].unwrap().shape {
                         lines[side] = outlines(f);
+                    } else {
+                        properties = super::electrical::snapshot(obj[side].unwrap());
                     }
                     if side == 0 {
                         "Removed".into()
@@ -248,7 +283,7 @@ impl Pair {
                 detail,
                 properties,
                 bounds: area,
-                outlines: lines,
+                outlines: Arc::new(lines),
             });
         }
         if !bounds.min[0].is_finite() {
@@ -365,7 +400,13 @@ fn obj_scene(text: &str) -> Result<Scene, String> {
             _ => {}
         }
     }
-    from_groups(groups)
+    let mut scene = from_groups(groups)?;
+    if let Some(unit) = metrology::obj_unit(text) {
+        for obj in scene.objects.values_mut() {
+            obj.properties.insert("mesh-unit".into(), unit.into());
+        }
+    }
+    Ok(scene)
 }
 fn from_groups(groups: BTreeMap<String, Vec<Triangle>>) -> Result<Scene, String> {
     if groups.is_empty() {
@@ -480,6 +521,7 @@ mod tests {
         assert_eq!(pair.deltas.len(), 1);
         let d = &pair.deltas[0];
         assert_eq!(d.label, "Bore");
+        assert_eq!(d.detail, "Bore diameter 26 → 38 mm");
         assert!(d.outlines.iter().all(|lines| !lines.is_empty()));
         let pair = Pair::new([
             parse(
@@ -493,7 +535,7 @@ mod tests {
         ]);
         assert_eq!(pair.deltas.len(), 1);
         assert_eq!(pair.deltas[0].label, "C1");
-        assert_eq!(pair.deltas[0].detail, "value  1u to 2.2u");
+        assert_eq!(pair.deltas[0].detail, "Capacitance  1 µF → 2.2 µF");
     }
     #[test]
     fn circuit_identities_record_additions_removals_and_moves() {
@@ -510,7 +552,7 @@ mod tests {
         assert!(pair
             .deltas
             .iter()
-            .any(|d| d.label == "move" && d.detail.contains("20 to 40")));
+            .any(|d| d.label == "move" && d.detail.contains("(20, 0) → (40, 0)")));
         assert!(pair
             .deltas
             .iter()

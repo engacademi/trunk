@@ -1,3 +1,4 @@
+use super::theme::{self, Icon};
 use eframe::egui;
 use std::{
     sync::{mpsc, Arc},
@@ -104,22 +105,16 @@ impl Projects {
         ui.horizontal(|ui| {
             ui.label(super::theme::display("My projects", 29.).strong());
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.small_button("Refresh").clicked() {
+                if theme::icon_button(ui, Icon::Refresh, "Refresh projects").clicked() {
                     self.cursors.clear();
                     self.invalidate_page();
                 }
             });
         });
         ui.horizontal(|ui| {
-            let width = (ui.available_width() - 125.).max(125.);
-            let changed = ui
-                .add(
-                    egui::TextEdit::singleline(&mut self.query)
-                        .hint_text("Search projects")
-                        .desired_width(width)
-                        .char_limit(120),
-                )
-                .changed();
+            let width = (ui.available_width() - 134.).max(125.);
+            let changed =
+                theme::search_field(ui, &mut self.query, "Search projects", width).changed();
             let archived = ui.checkbox(&mut self.archived, "Archived").changed();
             if changed || archived {
                 self.cursors.clear();
@@ -127,6 +122,7 @@ impl Projects {
                 self.wait_until = changed.then(|| Instant::now() + Duration::from_millis(300));
             }
         });
+        ui.separator();
         self.update(ui.ctx(), account);
         if let Some(error) = &self.error {
             ui.colored_label(ui.visuals().error_fg_color, error);
@@ -145,19 +141,35 @@ impl Projects {
             egui::ScrollArea::vertical()
                 .max_height((ui.available_height() - 110.).clamp(90., 360.))
                 .show(ui, |ui| {
-                    for item in &page.items {
+                    for (index, item) in page.items.iter().enumerate() {
+                        if index > 0 {
+                            ui.separator();
+                        }
                         ui.horizontal(|ui| {
-                            let width = (ui.available_width() - 150.).max(75.);
+                            let width = (ui.available_width() - 124.).max(75.);
                             ui.allocate_ui_with_layout(
                                 egui::vec2(width, 36.),
                                 egui::Layout::top_down(egui::Align::LEFT),
                                 |ui| {
-                                    ui.add(
-                                        egui::Label::new(egui::RichText::new(&item.title).strong())
-                                            .truncate(),
-                                    )
-                                    .on_hover_text(&item.title);
-                                    ui.small(&item.role);
+                                    if ui
+                                        .add(
+                                            egui::Label::new(
+                                                egui::RichText::new(&item.title).strong(),
+                                            )
+                                            .truncate()
+                                            .sense(egui::Sense::click()),
+                                        )
+                                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                        .on_hover_text(&item.title)
+                                        .clicked()
+                                    {
+                                        selected = Some(item.clone());
+                                    }
+                                    ui.label(
+                                        egui::RichText::new(&item.role)
+                                            .small()
+                                            .color(theme::SECONDARY),
+                                    );
                                 },
                             );
                             ui.with_layout(
@@ -171,26 +183,36 @@ impl Projects {
                                         selected = Some(item.clone());
                                     }
                                     if let Some(url) = projects::workspace_url(&item.slug) {
-                                        ui.hyperlink_to("Website", url);
+                                        if theme::icon_button(ui, Icon::External, "Open on website")
+                                            .clicked()
+                                        {
+                                            ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+                                        }
                                     }
                                 },
                             );
                         });
-                        ui.separator();
                     }
                 });
             let next = page.next_cursor.clone();
             if !self.cursors.is_empty() || next.is_some() {
                 ui.horizontal(|ui| {
                     if ui
-                        .add_enabled(!self.cursors.is_empty(), egui::Button::new("Previous"))
+                        .add_enabled_ui(!self.cursors.is_empty(), |ui| {
+                            theme::icon_button(ui, Icon::Previous, "Previous page")
+                        })
+                        .inner
                         .clicked()
                     {
                         self.cursors.pop();
                         self.invalidate_page();
                     }
+                    ui.label(format!("Page {}", self.cursors.len() + 1));
                     if ui
-                        .add_enabled(next.is_some(), egui::Button::new("Next"))
+                        .add_enabled_ui(next.is_some(), |ui| {
+                            theme::icon_button(ui, Icon::Next, "Next page")
+                        })
+                        .inner
                         .clicked()
                     {
                         if let Some(cursor) = next {
@@ -208,6 +230,129 @@ impl Projects {
         }
         selected
     }
+}
+
+pub(super) struct WebsiteFiles {
+    pub page: projects::FilePage,
+    pub cursors: Vec<u64>,
+}
+
+pub(super) enum WebsiteAction {
+    Branches,
+    None,
+    Retry,
+    Files(Vec<u64>),
+}
+
+pub(super) fn website_workspace(
+    ui: &mut egui::Ui,
+    space: &projects::Workspace,
+    files: Option<&WebsiteFiles>,
+) -> WebsiteAction {
+    let project = &space.project;
+    let mut action = WebsiteAction::None;
+    ui.label(theme::display(&project.title, 27.).strong());
+    let status = if space.archived {
+        "Archived"
+    } else {
+        space.lifecycle.as_str()
+    };
+    ui.label(egui::RichText::new(format!("{}  ·  {status}", project.role)).color(theme::SECONDARY));
+    if !space.summary.trim().is_empty() {
+        egui::ScrollArea::vertical().max_height(94.).show(ui, |ui| {
+            ui.label(&space.summary);
+        });
+    }
+    ui.separator();
+    if let Some(url) = projects::workspace_url(&project.slug) {
+        ui.horizontal_wrapped(|ui| {
+            if ui.add(theme::primary("Open website workspace")).clicked() {
+                ui.ctx().open_url(egui::OpenUrl::new_tab(&url));
+            }
+            if files.is_some() && ui.button("Branches").clicked() {
+                action = WebsiteAction::Branches;
+            }
+            if files.is_none() && ui.button("Files").clicked() {
+                action = WebsiteAction::Files(Vec::new());
+            }
+            ui.hyperlink_to("Toolbox", format!("{url}/toolbox"));
+            ui.separator();
+            ui.label(egui::RichText::new("Repository sync unavailable").color(theme::SECONDARY));
+            if theme::icon_button(ui, Icon::Refresh, "Retry repository sync").clicked() {
+                action = WebsiteAction::Retry;
+            }
+        });
+        if let Some(files) = files {
+            ui.separator();
+            ui.horizontal(|ui| {
+                ui.strong("Project files");
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.hyperlink_to("Files on website", format!("{url}/files"));
+                });
+            });
+            if let Some(cursors) = draw_files(ui, files) {
+                action = WebsiteAction::Files(cursors);
+            }
+        }
+    }
+    action
+}
+
+pub(super) fn draw_files(ui: &mut egui::Ui, files: &WebsiteFiles) -> Option<Vec<u64>> {
+    let mut next_page = None;
+    if files.page.items.is_empty() {
+        ui.label("No files here.");
+    } else {
+        egui::ScrollArea::vertical()
+            .id_salt("website-files")
+            .max_height((ui.available_height() - 125.).clamp(65., 200.))
+            .show(ui, |ui| {
+                for file in &files.page.items {
+                    ui.horizontal(|ui| {
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.small(format!("v{}  ·  {} B", file.version, file.size));
+                            ui.with_layout(
+                                egui::Layout::left_to_right(egui::Align::Center),
+                                |ui| {
+                                    ui.add(egui::Label::new(&file.name).truncate())
+                                        .on_hover_text(&file.name);
+                                },
+                            );
+                        });
+                    });
+                }
+            });
+    }
+    if !files.cursors.is_empty() || files.page.next_cursor.is_some() {
+        ui.horizontal(|ui| {
+            if ui
+                .add_enabled_ui(!files.cursors.is_empty(), |ui| {
+                    theme::icon_button(ui, Icon::Previous, "Previous files")
+                })
+                .inner
+                .clicked()
+            {
+                let mut cursors = files.cursors.clone();
+                cursors.pop();
+                next_page = Some(cursors);
+            }
+            ui.label(format!("Page {}", files.cursors.len() + 1));
+            if ui
+                .add_enabled_ui(files.page.next_cursor.is_some(), |ui| {
+                    theme::icon_button(ui, Icon::Next, "Next files")
+                })
+                .inner
+                .clicked()
+            {
+                if let Some(next) = files.page.next_cursor {
+                    let mut cursors = files.cursors.clone();
+                    cursors.push(next);
+                    next_page = Some(cursors);
+                }
+            }
+        });
+    }
+    next_page
 }
 
 #[cfg(test)]

@@ -23,7 +23,7 @@ def main():
     archive = dest / ("Trunk-" + main_pkg["version"] + "-windows-x64.zip")
     with tempfile.TemporaryDirectory(dir=dest) as stage:
         temp = Path(stage) / archive.name
-        sample = Path(stage) / "Mounting flange 0.3"
+        sample = Path(stage) / "Mounting flange 0.4"
         make_sample(sample)
         with zipfile.ZipFile(temp, "w", compression=zipfile.ZIP_DEFLATED, strict_timestamps=False) as out:
             for binary in ("trunk.exe", "trunk-gui.exe"):

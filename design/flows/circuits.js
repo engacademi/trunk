@@ -21,6 +21,15 @@ function circuitScene(record) {
       angle,
       x,
       y,
+      fields: {
+        Device: device, Reference: p.reference, Position: x + ", " + y,
+        Rotation: (p.rotation || 0) + "°", Mirrored: p.mirrored ? "Yes" : "No",
+        Net: p.netLabel || "", Model: p.model?.name || (typeof p.model === "string" ? p.model : ""),
+        ...Object.fromEntries(Object.entries(p.values || {}).map(([key, item]) => {
+          const property = key === "value" ? ({capacitor:"Capacitance",resistor:"Resistance",inductor:"Inductance"}[device] || "Value") : key;
+          return [property, key === "value" ? value : String(item)];
+        })),
+      },
       signature: JSON.stringify(n),
       bounds: { center: [x, y], size: [80, 65] },
     };
@@ -46,6 +55,10 @@ function circuitScene(record) {
       id: e.id,
       label: e.id,
       wire: corners,
+      fields: {
+        From: from.label + "." + e.output, To: to.label + "." + e.input,
+        Path: corners.map(pt => pt.join(", ")).join(" → "),
+      },
       signature: JSON.stringify([e, corners]),
       bounds: {
         center: min.map((v, i) => (v + max[i]) / 2),

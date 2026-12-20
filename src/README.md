@@ -4,7 +4,7 @@
 
 ## Local workflow
 
-`trunk project list` shows the signed-in account's website projects, including collaborations. Add `--search TEXT` to query project titles and summaries, `--archived` for archived projects, or `--cursor CURSOR` for the next page. `trunk project open SLUG` prints the path to the same working copy the desktop opens. It downloads the first checkout and preserves local work when reopened. Use `trunk pull` to retrieve later updates. An empty Trunk history starts on main. Website-native saved designs enter the repository when their files are exported and committed.
+`trunk project list` shows the signed-in account's website projects, including collaborations. Add `--search TEXT` to query project titles and summaries, `--archived` for archived projects, or `--cursor CURSOR` for the next page. `trunk project open SLUG` prints the path to the same working copy the desktop opens. It downloads the first checkout and preserves local work when reopened. For a project with unavailable repository hosting, it returns the member's website workspace URL. `trunk project files SLUG` lists current website file names, versions and byte sizes. Pass `--before CURSOR` for the next page. Use `trunk pull` to retrieve later commits from a hosted repository. An empty Trunk history starts on main. Website-native saved designs enter the repository when their files are exported and committed.
 
 Sign in with `trunk auth login` before opening a project. The CLI and desktop use the same account and validate access through the website. See [Account and remote setup](../REMOTE.md).
 
@@ -30,3 +30,5 @@ Each revision versions the bytes of ordinary tracked files together. File type d
 ## Changes and history
 
 The Changes workspace lets you stage or unstage individual paths, inspect the staged or working diff, commit a selection, shelve work, and open a saved revision from History. Export a selected revision as a ZIP. The matching shell commands include `trunk show REV`, `trunk stash push -m TEXT`, `trunk stash pop`, `trunk restore --source REV -- FILE`, `trunk tag -a NAME -m TEXT`, `trunk archive REV --output NEW.zip`, `trunk reflog` and `trunk fsck`. Tags, shelves and branch rename/delete apply to the local project. Publishing uses branch refs.
+
+Use `trunk project branches PROJECT` to list website simulation branches. Inside a working copy, `trunk branch` lists Git branches.

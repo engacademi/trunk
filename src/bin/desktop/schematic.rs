@@ -43,6 +43,19 @@ fn properties(node: &Value) -> Result<BTreeMap<String, String>, String> {
                     flatten(&key, v, out)?;
                 }
             }
+            Value::Array(pins)
+                if prefix == "params.definition.pins"
+                    && pins.iter().all(|p| p["id"].as_str().is_some()) =>
+            {
+                let mut seen = std::collections::BTreeSet::new();
+                for pin in pins {
+                    let id = string(pin, "id")?;
+                    if !seen.insert(id) {
+                        return Err("Duplicate circuit pin identity".into());
+                    }
+                    flatten(&format!("{prefix}[{id}]"), pin, out)?;
+                }
+            }
             v => {
                 out.insert(
                     prefix.into(),
@@ -182,8 +195,15 @@ fn graph(
             .unwrap_or("component");
         let node = Node {
             center,
-            angle: (params["rotation"].as_f64().unwrap_or(0.) as f32).to_radians(),
-            mirror: params["mirrored"].as_bool().unwrap_or(false),
+            angle: (params["rotation"]
+                .as_f64()
+                .or_else(|| v["rotation"].as_f64())
+                .unwrap_or(0.) as f32)
+                .to_radians(),
+            mirror: params["mirrored"]
+                .as_bool()
+                .or_else(|| v["mirrored"].as_bool())
+                .unwrap_or(false),
             device: dev.into(),
         };
         let name = params["reference"]

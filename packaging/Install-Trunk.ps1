@@ -38,7 +38,7 @@ if ($destination -ine $source) {
             Copy-Item -LiteralPath $from -Destination $to -Force
         }
     }
-    $sampleName = 'Mounting flange 0.3'
+    $sampleName = 'Mounting flange 0.4'
     $example = Join-Path (Join-Path $source 'examples') $sampleName
     $installedExamples = Join-Path $destination 'examples'
     if ((Test-Path -LiteralPath $example) -and !(Test-Path -LiteralPath (Join-Path $installedExamples $sampleName))) {

@@ -40,6 +40,15 @@ async function run() {
         await page.screenshot({ path: path.join(where, name + ".png") });
     }
     await open("open");
+    async function checkSearch(label) {
+      const field = page.getByRole("searchbox",{name:label});
+      const inset = await field.evaluate(input => ({
+        left: parseFloat(getComputedStyle(input).paddingLeft), right: parseFloat(getComputedStyle(input).paddingRight),
+        height: input.getBoundingClientRect().height
+      }));
+      assert(inset.left >= 36 && inset.right >= 12 && inset.height >= 36, JSON.stringify(inset));
+    }
+    await checkSearch("Search projects");
     await page.locator("#project-search").fill("instrument");
     assert.equal(await page.locator("[data-project]:visible").count(), 1);
     await page.locator("[data-project]:visible").click();
@@ -56,6 +65,7 @@ async function run() {
     await shot("account-menu");
     await page.locator("#logout").click();
     await page.locator("#demo-login").waitFor();
+    assert.equal(await page.getByRole("link", { name: "Sign up" }).getAttribute("href"), "https://www.engacademi.org/register");
     assert.equal(await page.locator("#demo-login").isVisible(), true);
     await open("geometry");
     assert.equal(await page.locator(".review-pane").count(), 0);
@@ -107,6 +117,65 @@ async function run() {
         else assert(await page.locator("#result").innerText());
       }
     }
+    await open("branch-manage");
+    await checkSearch("Find a branch");
+    await page.getByRole("searchbox",{name:"Find a branch"}).fill("mesh");
+    assert.equal(await page.locator(".bm-match").count(),1);
+    await page.getByRole("button",{name:"Refresh branches"}).click();
+    assert.equal(await page.getByRole("searchbox",{name:"Find a branch"}).inputValue(),"");
+    assert.equal(await page.locator(".bm-row").count(),5);
+    assert.equal(await page.locator(".bm-wires").getAttribute("data-edges"),"5");
+    await page.getByRole("button",{name:"Current branch · main",exact:true}).click();
+    assert.equal(await page.locator(".bm-footer .primary").isDisabled(),true);
+    await page.getByRole("button",{name:"Fetched branch · trunk/wide-bore",exact:true}).click();
+    assert.equal(await page.locator(".bm-footer .primary").isEnabled(),true);
+    assert.match(await page.locator(".bm-info").innerText(),/Fetched branch/);
+    await shot("branch-map");
+    await page.locator(".bm-footer .primary").click();
+    await page.waitForURL(u=>u.hash==="#geometry");
+    assert.equal(await page.locator("#source").inputValue(),"trunk/wide-bore");
+    await page.locator(".bm-link").click();
+    await page.waitForURL(u=>u.hash==="#branch-manage");
+    await page.locator(".bm-node").first().focus();
+    await page.keyboard.press("End");
+    assert.equal(await page.locator(".bm-selected").getAttribute("data-revision"),"234cb6a");
+    await page.keyboard.press("Home");
+    assert.equal(await page.locator(".bm-selected").getAttribute("data-revision"),"a49d8c2");
+    const isolated=await page.evaluate(()=>{
+      const long="thermal/qualification/"+"revise-clearance-".repeat(9);
+      dispose();
+      dispose=BranchMap.mount(document.querySelector("#branch-map"),{
+        rows:[...BranchMap.example,{id:"2103104",title:"Independent thermal model",lane:2,parents:[],refs:[{name:long,fetched:true}]}],
+        source:long,compare:()=>{}
+      });
+      return long;
+    });
+    await settled();
+    assert.equal(await page.locator(".bm-wires").getAttribute("data-edges"),"5");
+    assert.equal(await page.locator(".bm-info strong").innerText(),isolated);
+    await shot("branch-map-isolated");
+    await page.setViewportSize({width:390,height:844});
+    await settled();
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    await page.locator(".bm-ref").last().scrollIntoViewIfNeeded();
+    assert.equal(await page.locator(".bm-ref").last().isVisible(),true);
+    await shot("branch-map-narrow");
+    await page.setViewportSize({width:1440,height:900});
+    await open("geometry");
+    await page.locator("#source").selectOption("wide-bore");
+    await open("curves");
+    assert.equal(await page.locator(".csv-sheet table").count(), 2);
+    assert.equal(await page.locator(".csv-sheet tbody tr").count(), 10);
+    assert.equal(await page.locator("[data-chart]").inputValue(), "Line");
+    await page.getByRole("button", {name:"Sheets", exact:true}).click();
+    assert.equal(await page.locator(".csv-sheet table:visible").count(), 2);
+    await shot("curves-sheets");
+    assert.equal(await page.locator(".csv-sheet canvas:visible").count(), 0);
+    await page.getByRole("button", {name:"Chart", exact:true}).click();
+    await page.locator("[data-chart]").selectOption("Bar");
+    await page.locator("[data-x]").selectOption("1");
+    await page.locator("[data-y]").selectOption("0");
+    assert.equal(await page.locator(".csv-sheet canvas:visible").count(), 2);
     for (const id of ["geometry", "schematic"]) {
       await open(id);
       const panes = page.locator(".review-pane"),
@@ -151,6 +220,22 @@ async function run() {
         .click();
       await settled();
       assert.equal(await panes.count(), 2);
+      await page.locator(".change-heading").click();
+      assert.equal(await diff.getAttribute("aria-pressed"), "false");
+      await diff.click();
+      const background = await first.evaluate((c) => {
+        const pixels = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+        for (let y = 8; y < c.height - 8; y += 8)
+          for (let x = 8; x < c.width - 8; x += 8) {
+            const blank = [-3, 0, 3].every(dy => [-3, 0, 3].every(dx => !pixels[4*((y+dy)*c.width+x+dx)+3]));
+            if (blank) return {x:x*c.clientWidth/c.width,y:y*c.clientHeight/c.height};
+          }
+        return null;
+      });
+      if (background) {
+        await first.click({position:background});
+        assert.equal(await diff.getAttribute("aria-pressed"), "false");
+      }
     }
     for (const [fileName, id, target] of [
       ["../desktop/index.html", "compare", "../desktop/compare"],
@@ -171,7 +256,7 @@ async function run() {
       if (refresh) await shot(target, __dirname);
     }
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const id of ["open", "geometry", "schematic", "merge", "status"]) {
+    for (const id of ["open", "geometry", "schematic", "curves", "merge", "status", "branch-manage"]) {
       await open(id);
       assert.equal(
         await page.evaluate(

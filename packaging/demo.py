@@ -37,7 +37,7 @@ def make_sample(destination):
                                   (38, "wide-bore", "Widen the bore and tune the filter")]:
         if bore == 38:
             git("switch", "--quiet", "-c", "wide-bore")
-        for name in ("flange.obj", "filter.easim.json"):
+        for name in ("flange.obj", "filter.easim.json", "plate.eacad.json"):
             shutil.copyfile(specimens / branch / name, destination / "designs" / name)
         geometry = f'''SetFactory("OpenCASCADE");
 bore = {bore};
@@ -67,7 +67,9 @@ EndFor
         git("commit", "--quiet", "-m", message)
     git("switch", "--quiet", "main")
     git("fsck", "--full")
-    if git("status", "--porcelain") or len(git("diff", "--name-only", "main", "wide-bore").splitlines()) != 4:
+    expected = {b"designs/filter.easim.json", b"designs/flange.geo", b"designs/flange.obj",
+                b"designs/plate.eacad.json", b"results/section.csv"}
+    if git("status", "--porcelain") or set(git("diff", "--name-only", "main", "wide-bore").splitlines()) != expected:
         raise RuntimeError("Sample project has unexpected revisions or changes")
     # Users set their own project author before making additional commits.
     git("config", "--unset", "user.name")

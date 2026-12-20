@@ -49,7 +49,7 @@ The 75 original links now select operations inside five shared workspaces. Each 
 - [Compare 3D geometry](flows/index.html#geometry) — Orbit, pan or zoom the two mesh revisions. Select an object difference to focus it, then overlay both outlines. **Available for supported mesh files.** `trunk diff main wide-bore`.
 - [Compare circuit designs](flows/index.html#schematic) — Pan or zoom both circuit revisions. Select a changed component or wire to focus it, then overlay both revisions. **Available for EASIM circuits.** `trunk diff main wide-bore`.
 - [Compare digital timing](flows/index.html#digital) — Compare signals from two VCD result sets at a shared timestamp. **Proposed.** `trunk diff --signals main gated-clock`.
-- [Compare numeric results](flows/index.html#curves) — Compare compatible two-column CSV data on matching scales. **Available via desktop preview.** `trunk diff main wide-bore`.
+- [Compare numeric results](flows/index.html#curves) — Compare both CSV worksheets and plot selected columns on matching scales. **Available via desktop preview.** `trunk diff main wide-bore`.
 - [Compare design text](flows/index.html#text) — Inspect the same text artifact on both branches and review exact edits. **Available via previews.** `trunk diff main filter-tune`.
 - [Handle incompatible results](flows/index.html#units) — Keep incompatible units or axes in separate views and expose raw values. **Proposed.** `trunk diff --results --table main experiment`.
 - [Inspect binary changes](flows/index.html#binary) — Identify an opaque artifact by revision, object identity and size. **Available.** `trunk compare main wide-bore`.

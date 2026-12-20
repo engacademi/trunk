@@ -1,6 +1,6 @@
 [package]
 name = "engacademi-trunk"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 publish = false
 default-run = "trunk"
@@ -20,9 +20,12 @@ required-features = ["desktop"]
 
 [features]
 development-api = []
-desktop = ["dep:eframe", "dep:image", "dep:rfd"]
+desktop = ["dep:eframe", "dep:image", "dep:rfd", "dep:csv", "dep:base64", "dep:sha2", "dep:raw-window-handle", "dep:windows-sys"]
 
 [dependencies]
+base64 = { version = "0.23", optional = true }
+sha2 = { version = "0.10", optional = true }
+csv = { version = "1.4", optional = true }
 tempfile = "3"
 rpassword = "7"
 url = "2"
@@ -34,6 +37,8 @@ eframe = { version = "0.31.1", optional = true, default-features = false, featur
 image = { version = "0.25", optional = true, default-features = false, features = ["png", "jpeg"] }
 rfd = { version = "0.15", optional = true, default-features = false, features = ["xdg-portal", "async-std"] }
 [target.'cfg(windows)'.dependencies]
+raw-window-handle = { version = "0.6", optional = true }
+windows-sys = { version = "0.61", optional = true, features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_HiDpi"] }
 keyring = { version = "3.6", features = ["windows-native"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]

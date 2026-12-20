@@ -1,13 +1,17 @@
 # Connect a working copy to an Eng Academi project
 
-Sign in with your Eng Academi account in the desktop app or run `trunk auth login` in a terminal. The password prompt masks your input. Both clients share the saved session through Windows Credential Manager, macOS Keychain or the Linux Secret Service. On Linux, unlock your desktop keyring before signing in. The client verifies the active account online and prompts for a fresh sign-in when a token expires.
+Sign in with your Eng Academi account in the desktop app or run `trunk auth login` in a terminal. For a new account, choose **Sign up** in the desktop app to register in your browser, then return to Trunk and sign in. The password prompt masks your input. Both clients share the saved session through Windows Credential Manager, macOS Keychain or the Linux Secret Service. On Linux, unlock your desktop keyring before signing in. The client verifies the active account online and prompts for a fresh sign-in when a token expires.
 
 ```text
 trunk auth login
 trunk auth status
 trunk project list
-trunk clone motor-study ./motor-study
+trunk project open motor-study
+trunk project branches motor-study
+trunk project files motor-study
 ```
+
+**Open** reuses a matching managed checkout or creates one when the project has repository hosting. If hosting is unavailable, Trunk checks membership with the website and displays the project summary, role and links to its workspace, files and toolbox. The terminal returns the working directory for a checkout or a labeled website workspace URL. To clone into a directory of your choice, use `trunk clone motor-study ./motor-study`.
 
 To connect an existing initialized directory, enter the project's workspace slug under **Link project**, or use these terminal commands from that directory.
 

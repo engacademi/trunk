@@ -8,7 +8,7 @@ pub mod local;
 pub mod porcelain;
 pub mod projects;
 pub mod remote;
-pub const SAMPLE_PROJECT: &str = "Mounting flange 0.3";
+pub const SAMPLE_PROJECT: &str = "Mounting flange 0.4";
 
 pub const HELP: &str = "Trunk • Engineering simulation version control
 Usage: trunk [-C PROJECT_DIRECTORY] COMMAND [ARGS]
@@ -17,7 +17,10 @@ Usage: trunk [-C PROJECT_DIRECTORY] COMMAND [ARGS]
   auth status | logout      Show your verified account or remove the saved login
   project list [--search TEXT] [--archived] [--cursor CURSOR]
                             List your Eng Academi projects
-  project open SLUG         Open or clone your working copy and print its path
+  project open SLUG         Open a working copy or find the website workspace
+  project branches SLUG     List active website simulation branches and origins
+  project files SLUG [--folder ID] [--before CURSOR]
+                            List website file revisions and sizes
   clone [--branch NAME] PROJECT DIRECTORY
                             Download a linked project into a new directory
   add [--] PATH...          Stage selected files for the next snapshot
