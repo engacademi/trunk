@@ -1,18 +1,7 @@
-# Desktop workflow library
+# Trunk desktop workspaces
 
-Open [index.html](index.html) in a browser. Search all flows or choose a category. Each screen has a terminal equivalent, a support label and a sample action. Actions update the current mockup using specimen data. The [bulleted flow inventory](../USER_FLOWS.md) deep-links to each screen.
+[Open Your projects](index.html#open) or go directly to [3D geometry](index.html#geometry) or [circuit comparison](index.html#schematic). Five workspaces cover all [75 versioning intents](../USER_FLOWS.md). Select an action to use its inline controls. The account menu at the bottom left provides My projects, Open folder and Sign out. The preview account and website project records are local examples.
 
-The Windows shell comes from the [desktop comparison](../desktop/index.html). The library loads the bundled Eng Academi mark and Podkova font. Original specimen assets live in [desktop/assets](../desktop/assets/README.md). CAD, circuit, digital timing and results previews use light canvases. Keep the repository's `design/` and `assets/brand/` directories together when distributing editable HTML.
+[Revision fixtures](../../examples/compare) contain the two OBJ meshes and EASIM circuits. The offline bundle embeds their bytes so this desktop preview opens from a file URL. The model canvas reads named groups and faces and uses per-pixel depth. The schematic reads node positions, device values, pin orientation and edges. Both use linked cameras, per-object differences and an outline overlay. The website RC specimen uses the same canvas with its own two small circuit revisions.
 
-The [flow catalog](catalog.js) holds each scenario, command, input, success message and successor. [Atlas interactions](atlas.js) render the forms and gallery. [Figures](figures.js) draw schematic, timing and displacement comparisons. Editing the comparison HTML or JavaScript requires no build step.
-
-## Verify and export
-
-From this folder, use Node.js with Playwright installed and an available Edge browser. `TRUNK_PLAYWRIGHT` may name the absolute path of an existing Playwright module. `TRUNK_BROWSER_CHANNEL` selects another installed Chromium channel. To use Chrome, set it to `chrome`.
-
-```powershell
-node capture.cjs
-node capture.cjs C:\Work\trunk-flow-pngs --refresh-specimens
-```
-
-The first command checks every flow and its primary action. The second additionally exports one full desktop PNG per flow and a library overview, and refreshes the six desktop and website comparison PNGs in `design/`. The Windows render uses a 1440 × 900 viewport at device scale 1. The web comparison uses 1320 × 820.
+To refresh fixture bytes, run `node build-specimens.cjs` in this folder. To verify all legacy links, controls, pan/zoom/orbit, focus, overlay and the account menu, run `node capture.cjs` with Playwright installed. Set `TRUNK_PLAYWRIGHT` to an external Playwright module or `TRUNK_BROWSER_CHANNEL` to another installed Chromium channel if needed. `node capture.cjs OUTPUT_DIRECTORY --refresh-specimens` also exports desktop views plus six desktop and website specimen PNGs.

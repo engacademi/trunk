@@ -4,11 +4,11 @@ Extract the ZIP. Install Git for Windows with Git on PATH. The x64 desktop appli
 
 ## Desktop
 
-Launch **trunk-gui.exe** and sign in to Eng Academi. Choose **Open sample project** for a two-branch flange comparison, or open your own simulation folder. Select a branch and a changed file to read the committed artifacts from both revisions. The Windows app and terminal share the saved account through Windows Credential Manager. Git author identity belongs to each working copy.
+Launch **trunk-gui.exe** and sign in to Eng Academi. My projects shows the projects linked to your website account. Choose **Open sample project** to orbit a flange, compare a circuit, and focus a change in Overlay. The account menu sits at the bottom left. Select a branch and a changed file to read the committed artifacts from both revisions. The Windows app and terminal share the saved account through Windows Credential Manager. Git author identity belongs to each working copy.
 
 ## Terminal
 
-From PowerShell in the extracted folder, run the installer below. It copies both programs under your Windows profile and adds the application directory to your user PATH. Open a fresh terminal to use `trunk`. If another program already owns that command, you can invoke this client with its full path.
+From PowerShell in the extracted folder, run the installer below. It copies both programs into a versioned folder under your Windows profile, adds it to your user PATH and creates the **Eng Academi Trunk** Start menu shortcut. An earlier running version can stay open during installation. Open a fresh terminal to use `trunk`. If another program already owns that command, you can invoke this client with its full path.
 
 ```powershell
 .\Install-Trunk.ps1
@@ -28,4 +28,4 @@ From a standalone Trunk checkout, install stable Rust, x64 MSVC build tools and 
 .\packaging\windows.ps1 -OutputDirectory ..\output
 ```
 
-Use `python packaging/mockups.py OUTPUT_FOLDER` to export all desktop flows, the website proposal and the review ZIP. The package builder creates a two-branch comparison project in `examples/Mounting flange`. Run `python packaging/demo.py NEW_FOLDER` to reproduce it independently. [Workspace organization](layout.md)
+Use `python packaging/mockups.py OUTPUT_FOLDER` to export all desktop flows, the website proposal and the review ZIP. The package builder creates a two-branch comparison project in `examples/Mounting flange 0.3`. Run `python packaging/demo.py NEW_FOLDER` to reproduce it independently. [Workspace organization](layout.md)

@@ -3,15 +3,21 @@ use std::ffi::OsString;
 use std::path::Path;
 
 pub mod account;
+mod history;
 pub mod local;
 pub mod porcelain;
+pub mod projects;
 pub mod remote;
+pub const SAMPLE_PROJECT: &str = "Mounting flange 0.3";
 
 pub const HELP: &str = "Trunk • Engineering simulation version control
 Usage: trunk [-C PROJECT_DIRECTORY] COMMAND [ARGS]
 
   auth login                Sign in with your Eng Academi username and password
   auth status | logout      Show your verified account or remove the saved login
+  project list [--search TEXT] [--archived] [--cursor CURSOR]
+                            List your Eng Academi projects
+  project open SLUG         Open or clone your working copy and print its path
   clone [--branch NAME] PROJECT DIRECTORY
                             Download a linked project into a new directory
   add [--] PATH...          Stage selected files for the next snapshot
@@ -26,6 +32,15 @@ Usage: trunk [-C PROJECT_DIRECTORY] COMMAND [ARGS]
   switch NAME               Switch a clean working tree to a local branch (alias: checkout)
   compare BASE HEAD         Show changed paths and line counts (alias: diff BASE HEAD)
   log                       Show the most recent 50 revisions on this branch
+  show REV | reflog | fsck  Inspect a revision, recent ref changes or object integrity
+  branch -m OLD NEW         Rename a local branch
+  branch -d NAME            Delete a merged local branch
+  stash push -m TEXT        Shelve tracked and untracked changes
+  stash list | stash pop    Inspect shelves or restore the latest one
+  restore --worktree -- FILE...    Discard working edits to selected paths
+  restore --source REV -- FILE...  Restore selected paths from history
+  tag [-a NAME -m TEXT [REV]]      List or create local release tags
+  archive REV --output NEW.zip     Export an immutable revision
   merge NAME                Merge a local branch or refs/remotes/trunk/BRANCH
   merge --reviewed TARGET TARGET_ID SOURCE SOURCE_ID
                             Merge a reviewed local or fetched source revision
@@ -70,7 +85,11 @@ pub fn execute_with_session(
     if let Some(result) = porcelain::dispatch(cwd, args, credential) {
         return result;
     }
+    if let Some(result) = history::dispatch(cwd, args) {
+        return result;
+    }
     match command {
+        Some("project") => projects::command(&args[1..], credential),
         Some("link" | "push" | "fetch" | "pull") => {
             let root = local::project_root(cwd)?;
             let _lock = local::operation_lock(&root)?;

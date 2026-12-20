@@ -94,6 +94,44 @@ fn fails(dir: &Path, args: &[&str]) -> String {
 }
 
 #[test]
+fn history_shelves_restore_and_exports_exact_revisions() {
+    let project = Project::initialized();
+    let root = &project.0;
+    project.write("model.txt", b"baseline\n");
+    ok(root, &["commit", "-m", "Baseline"]);
+    ok(root, &["tag", "-a", "v1", "-m", "Qualified"]);
+    ok(root, &["branch", "model-change"]);
+    ok(root, &["branch", "-m", "model-change", "variant"]);
+    ok(root, &["switch", "variant"]);
+    project.write("model.txt", b"updated\n");
+    project.write("run data.trunk-test", &[0, 17, 255]);
+    ok(root, &["stash", "push", "-m", "Working result"]);
+    assert_eq!(fs::read(root.join("model.txt")).unwrap(), b"baseline\n");
+    assert!(!root.join("run data.trunk-test").exists());
+    assert!(ok(root, &["stash", "list"]).contains("Working result"));
+    ok(root, &["stash", "pop"]);
+    assert_eq!(
+        fs::read(root.join("run data.trunk-test")).unwrap(),
+        [0, 17, 255]
+    );
+    ok(root, &["commit", "-m", "Revised model"]);
+    assert!(ok(root, &["show", "HEAD"]).contains("Revised model"));
+    ok(root, &["restore", "--source", "v1", "--", "model.txt"]);
+    assert_eq!(fs::read(root.join("model.txt")).unwrap(), b"baseline\n");
+    ok(root, &["restore", "--worktree", "--", "model.txt"]);
+    assert_eq!(fs::read(root.join("model.txt")).unwrap(), b"updated\n");
+    ok(root, &["switch", "main"]);
+    fails(root, &["branch", "-d", "variant"]);
+    ok(root, &["archive", "v1", "--output", "release.zip"]);
+    let zip = fs::read(root.join("release.zip")).unwrap();
+    assert!(zip.starts_with(b"PK") && zip.windows(9).any(|p| p == b"model.txt"));
+    fails(root, &["archive", "variant", "--output", "release.zip"]);
+    assert_eq!(fs::read(root.join("release.zip")).unwrap(), zip);
+    assert!(ok(root, &["reflog"]).contains("Baseline"));
+    assert!(ok(root, &["fsck"]).contains("verified") || ok(root, &["fsck"]).contains("dangling"));
+}
+
+#[test]
 fn partial_commit_keeps_other_changes_and_handles_an_unborn_index() {
     let project = Project::initialized();
     let root = &project.0;

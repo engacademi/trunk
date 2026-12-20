@@ -1,10 +1,9 @@
 [CmdletBinding()]
 param(
-    [string] $InstallDirectory = (Join-Path $env:LOCALAPPDATA 'Programs\Eng Academi\Trunk'),
+    [string] $InstallDirectory,
     [ValidateSet('User','Process')] [string] $PathScope = 'User'
 )
 $ErrorActionPreference = 'Stop'
-$destination = [IO.Path]::GetFullPath($InstallDirectory).TrimEnd('\')
 $source = [IO.Path]::GetFullPath($PSScriptRoot).TrimEnd('\')
 $executables = 'trunk.exe', 'trunk-gui.exe'
 foreach ($name in $executables) {
@@ -12,9 +11,17 @@ foreach ($name in $executables) {
         throw "Extract the complete Trunk archive before running this installer."
     }
 }
+$version = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $source 'trunk.exe')).ProductVersion
+if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Cannot identify the Trunk version.' }
+$programs = Join-Path $env:LOCALAPPDATA 'Programs\Eng Academi\Trunk'
+if (!$InstallDirectory) { $InstallDirectory = Join-Path $programs $version }
+$destination = [IO.Path]::GetFullPath($InstallDirectory).TrimEnd('\')
 $existingCommand = Get-Command trunk -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($existingCommand -and $existingCommand.Source -notin ((Join-Path $destination 'trunk.exe'), (Join-Path $source 'trunk.exe'))) {
-    throw "The name trunk is already in use by $($existingCommand.Source). Use the extracted executable by its full path, or resolve the PATH conflict first."
+    $info = if ($existingCommand.CommandType -eq 'Application') { [Diagnostics.FileVersionInfo]::GetVersionInfo($existingCommand.Source) }
+    if (!$info -or $info.CompanyName -ne 'Eng Academi' -or $info.ProductName -ne 'Trunk') {
+        throw "The name trunk is already in use by $($existingCommand.Source). Use the extracted executable by its full path, or resolve the PATH conflict first."
+    }
 }
 if ($destination -ine $source) {
     New-Item -Path $destination -ItemType Directory -Force | Out-Null
@@ -25,11 +32,16 @@ if ($destination -ine $source) {
         }
     }
     foreach ($name in $executables) {
-        Copy-Item -LiteralPath (Join-Path $source $name) -Destination (Join-Path $destination $name) -Force
+        $from = Join-Path $source $name
+        $to = Join-Path $destination $name
+        if (!(Test-Path -LiteralPath $to) -or (Get-FileHash -LiteralPath $from).Hash -ne (Get-FileHash -LiteralPath $to).Hash) {
+            Copy-Item -LiteralPath $from -Destination $to -Force
+        }
     }
-    $example = Join-Path $source 'examples\Mounting flange'
+    $sampleName = 'Mounting flange 0.3'
+    $example = Join-Path (Join-Path $source 'examples') $sampleName
     $installedExamples = Join-Path $destination 'examples'
-    if ((Test-Path -LiteralPath $example) -and !(Test-Path -LiteralPath (Join-Path $installedExamples 'Mounting flange'))) {
+    if ((Test-Path -LiteralPath $example) -and !(Test-Path -LiteralPath (Join-Path $installedExamples $sampleName))) {
         New-Item -Path $installedExamples -ItemType Directory -Force | Out-Null
         Copy-Item -LiteralPath $example -Destination $installedExamples -Recurse -Force
     }
@@ -39,6 +51,12 @@ function Add-TrunkToPath([string]$CurrentPath) {
     return (@($destination) + $entries) -join ';'
 }
 if ($PathScope -eq 'User') {
+    $startMenu = [Environment]::GetFolderPath('Programs')
+    $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $startMenu 'Eng Academi Trunk.lnk'))
+    $shortcut.TargetPath = Join-Path $destination 'trunk-gui.exe'
+    $shortcut.WorkingDirectory = $destination
+    $shortcut.IconLocation = (Join-Path $destination 'trunk-gui.exe') + ',0'
+    $shortcut.Save()
     $current = [Environment]::GetEnvironmentVariable('Path','User')
     [Environment]::SetEnvironmentVariable('Path',(Add-TrunkToPath $current),'User')
 }

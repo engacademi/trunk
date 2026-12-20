@@ -41,7 +41,7 @@ fn entry(base: &Url) -> Result<Entry, String> {
         .map_err(|_| "Could not open the operating system credential store.".into())
 }
 
-fn agent(base: &Url) -> ureq::Agent {
+pub(crate) fn agent(base: &Url) -> ureq::Agent {
     let mut cfg = ureq::Agent::config_builder()
         .max_redirects(0)
         .http_status_as_error(false)

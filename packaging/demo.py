@@ -9,7 +9,7 @@ import subprocess
 
 def make_sample(destination):
     destination.mkdir(parents=True, exist_ok=False)
-    assets = Path(__file__).resolve().parents[1] / "design/desktop/assets"
+    specimens = Path(__file__).resolve().parents[1] / "examples/compare"
     environment = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     environment.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull,
                        GIT_TERMINAL_PROMPT="0", GIT_AUTHOR_DATE="2025-01-01T12:00:00Z",
@@ -28,15 +28,17 @@ def make_sample(destination):
     (destination / "results").mkdir()
     (destination / "README.md").write_text(
         "# Mounting flange\n\nSign in to Trunk and compare main with wide-bore. "
-        "The center bore increases from 26 mm to 38 mm. The PNGs illustrate the machined part. "
+        "Orbit the committed OBJ and inspect the change to the 26 mm bore, widened to 38 mm. "
+        "The electrical example changes C1 in the Eng Academi filter design from 1 to 2.2 µF. "
         "The Gmsh input is a simplified unchamfered solid. The CSV gives the analytic remaining "
         "area across the cylindrical hub at several axial positions, in mm and mm².\n",
         encoding="utf-8")
-    for bore, image, message in [(26, "flange-main.png", "Record the 26 mm flange"),
-                                 (38, "flange-wide-bore.png", "Widen the bore to 38 mm")]:
+    for bore, branch, message in [(26, "main", "Record the 26 mm flange and filter"),
+                                  (38, "wide-bore", "Widen the bore and tune the filter")]:
         if bore == 38:
             git("switch", "--quiet", "-c", "wide-bore")
-        shutil.copyfile(assets / image, destination / "designs/flange.png")
+        for name in ("flange.obj", "filter.easim.json"):
+            shutil.copyfile(specimens / branch / name, destination / "designs" / name)
         geometry = f'''SetFactory("OpenCASCADE");
 bore = {bore};
 Box(1) = {{-44, -38, 0, 88, 76, 10}};
@@ -65,7 +67,7 @@ EndFor
         git("commit", "--quiet", "-m", message)
     git("switch", "--quiet", "main")
     git("fsck", "--full")
-    if git("status", "--porcelain") or len(git("diff", "--name-only", "main", "wide-bore").splitlines()) != 3:
+    if git("status", "--porcelain") or len(git("diff", "--name-only", "main", "wide-bore").splitlines()) != 4:
         raise RuntimeError("Sample project has unexpected revisions or changes")
     # Users set their own project author before making additional commits.
     git("config", "--unset", "user.name")

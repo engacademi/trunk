@@ -208,6 +208,8 @@ fn csv_trace(text: &str) -> Option<Trace> {
 }
 
 pub enum Preview {
+    Objects(super::scene::Scene),
+    Absent,
     Note(String),
     Text(String),
     Pixels(egui::ColorImage),
@@ -216,7 +218,7 @@ pub enum Preview {
 
 fn blob(root: &Path, id: &str, path: &str) -> Result<Preview, String> {
     if id.bytes().all(|b| b == b'0') {
-        return Ok(Preview::Note("File absent at this revision".into()));
+        return Ok(Preview::Absent);
     }
     let size = read_git(root, &["cat-file", "-s", id], 64)?;
     let size: usize = String::from_utf8_lossy(&size)
@@ -233,6 +235,9 @@ fn blob(root: &Path, id: &str, path: &str) -> Result<Preview, String> {
         .and_then(|e| e.to_str())
         .unwrap_or("")
         .to_ascii_lowercase();
+    if super::scene::priority(path) < 2 {
+        return super::scene::parse(path, &bytes).map(Preview::Objects);
+    }
     if matches!(extension.as_str(), "png" | "jpg" | "jpeg") {
         let mut reader = ImageReader::new(Cursor::new(bytes))
             .with_guessed_format()
@@ -353,13 +358,13 @@ mod tests {
             matches!(get("design.step"), [Preview::Text(a),Preview::Text(b)] if a == "old geometry" && b == "new geometry")
         );
         assert!(
-            matches!(get("obsolete.bin"), [Preview::Note(a), Preview::Note(b)] if a.contains("2 bytes") && b.contains("absent"))
+            matches!(get("obsolete.bin"), [Preview::Note(a), Preview::Absent] if a.contains("2 bytes"))
         );
         assert!(
-            matches!(get("response.csv"), [Preview::Note(_), Preview::Trace(t)] if t.points.len() == 2)
+            matches!(get("response.csv"), [Preview::Absent, Preview::Trace(t)] if t.points.len() == 2)
         );
         assert!(
-            matches!(get("render.png"), [Preview::Note(_), Preview::Pixels(img)] if img.size == [8,6])
+            matches!(get("render.png"), [Preview::Absent, Preview::Pixels(img)] if img.size == [8,6])
         );
         assert_eq!(unresolved(&root).unwrap(), None);
         run(&["commit", "-m", "Another alternative"]);

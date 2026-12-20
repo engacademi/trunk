@@ -60,7 +60,7 @@ fn checked(out: Output) -> Result<String, String> {
     })
 }
 
-fn git<I, S>(root: &Path, args: I) -> Result<String, String>
+pub(crate) fn git<I, S>(root: &Path, args: I) -> Result<String, String>
 where
     I: IntoIterator<Item = S>,
     S: AsRef<OsStr>,
@@ -165,7 +165,7 @@ fn clean(root: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn valid_branch(root: &Path, name: &str) -> Result<String, String> {
+pub(crate) fn valid_branch(root: &Path, name: &str) -> Result<String, String> {
     if name.starts_with('-') || name.eq_ignore_ascii_case("HEAD") || name == "@" {
         return Err("invalid branch name".into());
     }
@@ -182,7 +182,7 @@ fn named_branch(root: &Path, name: &str) -> Result<String, String> {
     Ok(reference)
 }
 
-fn revision(root: &Path, value: &str) -> Result<String, String> {
+pub(crate) fn revision(root: &Path, value: &str) -> Result<String, String> {
     let revision = format!("{value}^{{commit}}");
     git(
         root,
@@ -407,6 +407,7 @@ pub fn execute(cwd: &Path, args: &[OsString]) -> Result<String, String> {
         }
         ["status"] => git(root, ["status", "--short", "--branch"]),
         ["log"] => git(root, ["log", "-50", "--format=%h %ad %s", "--date=short"]),
+        ["log", "--full-id"] => git(root, ["log", "-50", "--format=%H %ad %s", "--date=short"]),
         ["commit", "-m", message] => commit(root, message),
         ["branch"] => git(root, ["branch", "--list"]),
         ["branch", name, rest @ ..] if rest.len() <= 1 => {

@@ -1,11 +1,23 @@
 #![cfg_attr(all(target_os = "windows", not(test)), windows_subsystem = "windows")]
 
+#[path = "desktop/canvas.rs"]
+mod canvas;
 #[path = "desktop/preview.rs"]
 mod preview;
+#[path = "desktop/projects.rs"]
+mod projects;
+#[path = "desktop/scene.rs"]
+mod scene;
+#[path = "desktop/schematic.rs"]
+mod schematic;
 #[path = "desktop/session.rs"]
 mod session;
+#[path = "desktop/solid.rs"]
+mod solid;
 #[path = "desktop/theme.rs"]
 mod theme;
+#[path = "desktop/working.rs"]
+mod working;
 
 use eframe::egui::{self, Color32, RichText};
 use preview::{Branch, Change, Preview};
@@ -41,13 +53,15 @@ enum Update {
     Repository {
         message: String,
         root: PathBuf,
-        status: String,
+        status: Vec<working::File>,
         refs: Vec<Branch>,
         linked: Option<String>,
         conflicts: Option<Vec<String>>,
         failed: bool,
     },
+    Inspection(String),
     Compare(Vec<Change>),
+    Objects(Box<scene::Pair>),
     Preview(Box<[Preview; 2]>),
 }
 enum View {
@@ -127,6 +141,8 @@ struct Desktop {
     pending_project: Option<PathBuf>,
     sample_project: Option<PathBuf>,
     signed_in: bool,
+    home: projects::Projects,
+    site_title: Option<String>,
     linked: Option<String>,
     page: Page,
     ready: bool,
@@ -137,12 +153,17 @@ struct Desktop {
     selected: Option<usize>,
     reviewed: bool,
     previews: Vec<View>,
-    status: String,
+    canvas: Option<canvas::Canvas>,
+    status: Vec<working::File>,
     notice: String,
     show_output: bool,
     notice_expires: Option<Instant>,
     error: bool,
     message: String,
+    inspect_text: String,
+    history_list: bool,
+    inspected_commit: Option<String>,
+    discard_path: Option<OsString>,
     new_branch: String,
     author: String,
     email: String,
@@ -170,7 +191,8 @@ fn refresh_after(
     let message = outcome.unwrap_or_else(|error| error);
     let root =
         trunk::local::project_root(path).map_err(|e| if failed { message.clone() } else { e })?;
-    let status = trunk::execute_with_session(&root, &["status".into()], Some(auth))?;
+    auth.validate()?;
+    let status = working::files(&root)?;
     Ok(Update::Repository {
         message,
         status,
@@ -211,6 +233,7 @@ impl Desktop {
         self.confirm = false;
         self.changes.clear();
         self.previews.clear();
+        self.canvas = None;
         self.selected = None;
     }
     fn choose_project(&mut self) {
@@ -219,7 +242,116 @@ impl Desktop {
         }
     }
 
+    fn show_my_projects(&mut self) {
+        *self = Self {
+            session: std::mem::take(&mut self.session),
+            brand_mark: self.brand_mark.take(),
+            api: std::mem::take(&mut self.api),
+            sample_project: self.sample_project.take(),
+            signed_in: true,
+            ..Self::default()
+        };
+    }
+
+    fn open_site_project(&mut self, item: trunk::projects::Project) {
+        let Some(auth) = self.session.credential() else {
+            return;
+        };
+        self.site_title = Some(item.title);
+        let slug = item.slug;
+        let (tx, rx) = mpsc::channel();
+        self.job = Some(rx);
+        self.notice.clear();
+        std::thread::spawn(move || {
+            let result = trunk::projects::open(&auth, &slug)
+                .and_then(|path| snapshot(&path, String::new(), &auth));
+            let _ = tx.send(result);
+        });
+    }
+
+    fn account_menu(&mut self, ui: &mut egui::Ui, busy: bool) {
+        let Some(account) = self.session.credential() else {
+            return;
+        };
+        let username = account.username();
+        let width = ui.available_width().clamp(150., 209.);
+        let response = ui
+            .add_sized(
+                [width, 38.],
+                egui::Button::new(format!("         {username}      ")).truncate(),
+            )
+            .on_hover_text(format!("Account menu · {username}"));
+        let center = response.rect.left_center() + egui::vec2(20., 0.);
+        ui.painter()
+            .circle_filled(center, 13., Color32::from_rgb(34, 105, 75));
+        ui.painter().text(
+            center,
+            egui::Align2::CENTER_CENTER,
+            projects::initials(username),
+            egui::FontId::proportional(13.),
+            Color32::WHITE,
+        );
+        let chevron = response.rect.right_center() - egui::vec2(13., 0.);
+        ui.painter().add(egui::Shape::line(
+            vec![
+                chevron + egui::vec2(-3., 1.5),
+                chevron - egui::vec2(0., 1.5),
+                chevron + egui::vec2(3., 1.5),
+            ],
+            egui::Stroke::new(1.3_f32, theme::SECONDARY),
+        ));
+        let id = ui.make_persistent_id("signed-in-account-menu");
+        if response.clicked() {
+            ui.memory_mut(|m| m.toggle_popup(id));
+        }
+        egui::popup_above_or_below_widget(
+            ui,
+            id,
+            &response,
+            egui::AboveOrBelow::Above,
+            egui::PopupCloseBehavior::CloseOnClick,
+            |ui| {
+                ui.set_min_width(width - 12.);
+                ui.add_enabled_ui(!busy, |ui| {
+                    if ui.button("My projects").clicked() {
+                        self.show_my_projects();
+                    }
+                    if ui.button("Open folder…").clicked() {
+                        self.choose_project();
+                    }
+                    if self.ready {
+                        for (label, page) in [
+                            ("Compare branches", Page::Compare),
+                            ("Working changes", Page::Worktree),
+                            ("Branches and settings", Page::Settings),
+                        ] {
+                            if ui.button(label).clicked() {
+                                self.page = page;
+                                if page == Page::Compare {
+                                    self.refresh();
+                                }
+                            }
+                        }
+                        if ui.button("Fetch branches").clicked() {
+                            self.run(&["fetch"]);
+                        }
+                        if ui.button("History").clicked() {
+                            self.inspect(vec!["log".into()]);
+                        }
+                    }
+                });
+                ui.separator();
+                if ui.button("Sign out").clicked() {
+                    self.session.sign_out();
+                    ui.ctx().request_repaint();
+                }
+            },
+        );
+    }
+
     fn open(&mut self, path: PathBuf) {
+        self.site_title =
+            (Some(&path) == self.sample_project.as_ref()).then(|| "Mounting flange".to_owned());
         self.root = Some(path);
         self.simulator = None;
         self.arguments.clear();
@@ -229,6 +361,8 @@ impl Desktop {
         self.refs.clear();
         self.source.clear();
         self.status.clear();
+        self.discard_path = None;
+        self.inspect_text.clear();
         self.notice.clear();
         self.message.clear();
         self.slug.clear();
@@ -274,8 +408,33 @@ impl Desktop {
     fn fetch_preview(&mut self, index: usize) {
         self.selected = Some(index);
         self.previews.clear();
+        self.canvas = None;
         let change = self.changes[index].clone();
-        self.spawn(move |p| Ok(Update::Preview(Box::new(preview::previews(&p, &change)))));
+        self.spawn(move |p| {
+            let sides = preview::previews(&p, &change);
+            let scenes = match sides {
+                [Preview::Objects(a), Preview::Objects(b)] => [a, b],
+                [Preview::Absent, Preview::Objects(b)] => [
+                    scene::Scene {
+                        kind: b.kind,
+                        objects: Default::default(),
+                    },
+                    b,
+                ],
+                [Preview::Objects(a), Preview::Absent] => {
+                    let kind = a.kind;
+                    [
+                        a,
+                        scene::Scene {
+                            kind,
+                            objects: Default::default(),
+                        },
+                    ]
+                }
+                rest => return Ok(Update::Preview(Box::new(rest))),
+            };
+            Ok(Update::Objects(Box::new(scene::Pair::new(scenes))))
+        });
     }
     fn poll(&mut self, ctx: &egui::Context) {
         let Some(job) = &self.job else { return };
@@ -298,6 +457,13 @@ impl Desktop {
                     self.error = false;
                     self.notice.clear();
                 }
+            }
+            Ok(Update::Inspection(value)) => {
+                self.inspect_text = if value.trim().is_empty() {
+                    "No entries.".into()
+                } else {
+                    value
+                };
             }
             Ok(Update::Repository {
                 message,
@@ -342,22 +508,22 @@ impl Desktop {
                     let first = self
                         .changes
                         .iter()
-                        .position(|c| {
-                            matches!(
-                                Path::new(&c.path).extension().and_then(|x| x.to_str()),
-                                Some("png" | "jpg" | "jpeg")
-                            )
-                        })
+                        .enumerate()
+                        .min_by_key(|(_, file)| scene::priority(&file.path))
+                        .map(|(i, _)| i)
                         .unwrap_or(0);
                     self.fetch_preview(first);
                 }
             }
+            Ok(Update::Objects(pair)) => self.canvas = Some(canvas::Canvas::new(*pair)),
             Ok(Update::Preview(sides)) => {
                 self.previews = (*sides)
                     .into_iter()
                     .enumerate()
                     .map(|(side, p)| match p {
                         Preview::Note(t) | Preview::Text(t) => View::Text(t),
+                        Preview::Absent => View::Text("File absent at this revision".into()),
+                        Preview::Objects(_) => View::Text("The other revision could not be displayed as a model. See its error message.".into()),
                         Preview::Trace(t) => View::Trace(t),
                         Preview::Pixels(image) => View::Image(ctx.load_texture(
                             format!("revision-{side}"),
@@ -370,56 +536,6 @@ impl Desktop {
         }
     }
 
-    fn worktree(&mut self, ui: &mut egui::Ui) {
-        ui.heading("Working tree");
-        ui.horizontal(|ui| {
-            ui.add(
-                egui::TextEdit::singleline(&mut self.message)
-                    .hint_text("Describe this revision")
-                    .desired_width(280.0),
-            );
-            if ui
-                .add_enabled(
-                    !self.message.trim().is_empty(),
-                    theme::primary("Commit changes"),
-                )
-                .clicked()
-            {
-                self.command(vec![
-                    "commit".into(),
-                    "-m".into(),
-                    self.message.clone().into(),
-                ]);
-            }
-            if ui.button("Refresh").clicked() {
-                self.clear_review();
-                self.refresh();
-            }
-            if ui.button("History").clicked() {
-                self.run(&["log"]);
-            }
-        });
-        let changed = self
-            .status
-            .lines()
-            .filter(|line| !line.starts_with("## "))
-            .collect::<Vec<_>>();
-        if changed.is_empty() {
-            ui.label(RichText::new("No uncommitted changes").color(theme::SECONDARY));
-        } else {
-            let suffix = if changed.len() == 1 { "file" } else { "files" };
-            ui.collapsing(format!("{} changed {suffix}", changed.len()), |ui| {
-                egui::ScrollArea::vertical()
-                    .id_salt("status")
-                    .max_height(100.0)
-                    .show(ui, |ui| {
-                        for file in changed {
-                            ui.monospace(file);
-                        }
-                    });
-            });
-        }
-    }
     fn resolve_merge(&mut self, ui: &mut egui::Ui) {
         let Some(files) = &self.conflicts else { return };
         ui.heading("Resolve merge");
@@ -501,6 +617,18 @@ impl Desktop {
             });
         });
         ui.collapsing("Project connection", |ui| {
+            if let Some(workspace) = self
+                .linked
+                .as_deref()
+                .and_then(trunk::projects::workspace_url)
+            {
+                ui.horizontal_wrapped(|ui| {
+                    ui.hyperlink_to("Workspace", &workspace);
+                    ui.hyperlink_to("Team", format!("{workspace}/team"));
+                    ui.hyperlink_to("Activity", format!("{workspace}/activity"));
+                });
+                return;
+            }
             ui.horizontal_wrapped(|ui| {
                 ui.add(
                     egui::TextEdit::singleline(&mut self.slug)
@@ -787,7 +915,13 @@ impl Desktop {
                     .and_then(|p| p.file_name())
                     .and_then(|s| s.to_str())
                     .unwrap_or("Projects");
-                ui.add(egui::Label::new(theme::display(project, 24.)).truncate());
+                ui.add(
+                    egui::Label::new(theme::display(
+                        self.site_title.as_deref().unwrap_or(project),
+                        24.,
+                    ))
+                    .truncate(),
+                );
                 if let Some(path) = root {
                     let raw = path.display().to_string();
                     let full = raw.strip_prefix(r"\\?\").unwrap_or(&raw);
@@ -809,6 +943,26 @@ impl Desktop {
                 ui.add_space(12.);
                 ui.separator();
                 ui.add_space(8.);
+                ui.add_enabled_ui(!busy, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        if ui
+                            .selectable_label(self.page == Page::Compare, "Compare")
+                            .clicked()
+                            && self.page != Page::Compare
+                        {
+                            self.page = Page::Compare;
+                            self.refresh();
+                        }
+                        if ui
+                            .selectable_label(self.page == Page::Worktree, "Changes")
+                            .clicked()
+                            && self.page != Page::Worktree
+                        {
+                            self.page = Page::Worktree;
+                            self.refresh();
+                        }
+                    });
+                });
                 ui.horizontal(|ui| {
                     ui.strong("Changed files");
                     ui.label(
@@ -893,45 +1047,7 @@ impl Desktop {
                         egui::Label::new(RichText::new(label).small().color(theme::SECONDARY))
                             .truncate(),
                     );
-                    ui.add_enabled_ui(!busy, |ui| {
-                        ui.menu_button("Project menu", |ui| {
-                            if ui.button("Open project…").clicked() {
-                                ui.close_menu();
-                                self.choose_project();
-                            }
-                            if self.ready {
-                                for (label, page) in [
-                                    ("Compare branches", Page::Compare),
-                                    ("Working changes", Page::Worktree),
-                                    ("Branches and settings", Page::Settings),
-                                ] {
-                                    if ui.button(label).clicked() {
-                                        ui.close_menu();
-                                        self.page = page;
-                                        if page == Page::Compare {
-                                            self.refresh();
-                                        }
-                                    }
-                                }
-                                if ui.button("Fetch branches").clicked() {
-                                    ui.close_menu();
-                                    self.run(&["fetch"]);
-                                }
-                                if ui.button("History").clicked() {
-                                    ui.close_menu();
-                                    self.run(&["log"]);
-                                }
-                            }
-                            ui.separator();
-                            if let Some(account) = self.session.credential() {
-                                ui.small(account.username());
-                            }
-                            if ui.button("Sign out").clicked() {
-                                ui.close_menu();
-                                self.session.sign_out();
-                            }
-                        });
-                    });
+                    self.account_menu(ui, busy);
                 });
             });
     }
@@ -1085,7 +1201,7 @@ impl Desktop {
         ui.add_space(8.);
         let source = self.refs.iter().find(|b| b.name == self.source).cloned();
         if let (Some(base), Some(head), Some(index)) = (&base, &source, self.selected) {
-            let file = &self.changes[index];
+            let file = self.changes[index].clone();
             let name = Path::new(&file.path)
                 .file_stem()
                 .and_then(|x| x.to_str())
@@ -1122,6 +1238,18 @@ impl Desktop {
                                 );
                             });
                         });
+                    if let Some(canvas) = &mut self.canvas {
+                        let height = (ui.available_height() - 145.).clamp(105., 560.);
+                        canvas.show(
+                            ui,
+                            [
+                                (branch_label(&base.name), &base.id),
+                                (branch_label(&head.name), &head.id),
+                            ],
+                            height,
+                        );
+                        return;
+                    }
                     let h = (ui.available_height() - 116.).clamp(150., 640.);
                     self.panes(ui, base, head, h);
                     egui::Frame::NONE
@@ -1214,6 +1342,36 @@ impl Desktop {
     }
 
     fn center_card(&mut self, ui: &mut egui::Ui, signed_in: bool) {
+        if signed_in && self.root.is_none() {
+            ui.add_space((ui.available_height() * 0.045).clamp(8., 30.));
+            ui.vertical_centered(|ui| {
+                theme::glass().show(ui, |ui| {
+                    ui.set_width(640.0_f32.min(ui.available_width()));
+                    ui.vertical(|ui| {
+                        if let Some(auth) = self.session.credential() {
+                            if let Some(project) = self.home.draw(ui, auth) {
+                                self.open_site_project(project);
+                            }
+                        }
+                        ui.horizontal_wrapped(|ui| {
+                            if ui.button("Open local folder…").clicked() {
+                                self.choose_project();
+                            }
+                            if let Some(sample) = self.sample_project.clone() {
+                                if ui.button("Open sample project").clicked() {
+                                    self.open(sample);
+                                }
+                            }
+                            if self.job.is_some() {
+                                ui.spinner();
+                                ui.label("Opening project…");
+                            }
+                        });
+                    });
+                });
+            });
+            return;
+        }
         ui.add_space((ui.available_height() * 0.18).clamp(16., 120.));
         ui.vertical_centered(|ui| {
             theme::glass().show(ui, |ui| {
@@ -1223,31 +1381,20 @@ impl Desktop {
                         ui.label(theme::display("Sign in to Eng Academi", 27.).strong());
                         self.session.draw(ui, &self.api);
                     } else {
-                        ui.heading(if self.root.is_some() {
-                            "Initialize a project"
-                        } else {
-                            "Open a project"
-                        });
+                        ui.heading("Initialize a project");
                         if let Some(p) = &self.root {
                             ui.label(p.display().to_string());
                         }
                         ui.horizontal(|ui| {
-                            if self.root.is_some()
-                                && !self.error
-                                && ui.add(theme::primary("Initialize folder")).clicked()
+                            if !self.error && ui.add(theme::primary("Initialize folder")).clicked()
                             {
                                 self.run(&["init"]);
                             }
                             if ui.button("Choose folder…").clicked() {
                                 self.choose_project();
                             }
-                            if let Some(sample) = self.sample_project.clone() {
-                                if ui.button("Open sample project").clicked() {
-                                    self.open(sample);
-                                }
-                            }
-                            if ui.link("Sign out").clicked() {
-                                self.session.sign_out();
+                            if ui.link("My projects").clicked() {
+                                self.show_my_projects();
                             }
                         });
                     }
@@ -1326,7 +1473,7 @@ impl eframe::App for Desktop {
         if signed && !self.signed_in {
             self.sample_project = std::env::current_exe()
                 .ok()
-                .and_then(|exe| Some(exe.parent()?.join("examples").join("Mounting flange")))
+                .and_then(|exe| Some(exe.parent()?.join("examples").join(trunk::SAMPLE_PROJECT)))
                 .filter(|path| path.join(".git").is_dir());
         }
         self.signed_in = signed;
@@ -1378,6 +1525,11 @@ impl eframe::App for Desktop {
                     });
             });
         if signed {
+            if !self.ready {
+                egui::Area::new("home-account-control".into())
+                    .anchor(egui::Align2::LEFT_BOTTOM, [16., -12.])
+                    .show(ctx, |ui| self.account_menu(ui, busy));
+            }
             self.notice(ctx);
             self.merge_dialog(ctx);
         }
@@ -1391,3 +1543,11 @@ impl eframe::App for Desktop {
 #[cfg(all(test, windows, feature = "development-api"))]
 #[path = "desktop/capture_test.rs"]
 mod capture_test;
+
+#[cfg(all(test, windows, feature = "development-api"))]
+#[path = "desktop/project_capture_test.rs"]
+mod project_capture_test;
+
+#[cfg(all(test, windows, feature = "development-api"))]
+#[path = "desktop/working_test.rs"]
+mod working_test;

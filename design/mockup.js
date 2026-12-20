@@ -30,119 +30,6 @@ function canvasContext(canvas) {
   return { ctx, width, height };
 }
 
-function drawSchematic(canvas, branch, accent) {
-  const { ctx, width, height } = canvasContext(canvas);
-  for (let x = 10; x < width; x += 15) {
-    for (let y = 10; y < height; y += 15) {
-      ctx.fillStyle = "#c7d5bf";
-      ctx.fillRect(x, y, 1, 1);
-    }
-  }
-  const scale = Math.min((width - 12) / 372, (height - 6) / 185);
-  ctx.translate((width - 372 * scale) / 2, (height - 185 * scale) / 2);
-  ctx.scale(scale, scale);
-  function line(points, color = "#425d48", lineWidth = 2) {
-    ctx.beginPath();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = lineWidth;
-    points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-    ctx.stroke();
-  }
-  function label(value, x, y, color, font = "13px Podkova, serif") {
-    ctx.fillStyle = color;
-    ctx.font = font;
-    ctx.fillText(value, x, y);
-  }
-  const rounded = (x, y, w, h, r, fill) => {
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, r);
-    ctx.fillStyle = fill;
-    ctx.fill();
-  };
-  rounded(197, 85, 118, 57, 5, branch === target ? "#ebe5f3" : "#e0edd4");
-  line([
-    [44, 73],
-    [94, 73],
-  ]);
-  line([
-    [94, 73],
-    [99, 65],
-    [105, 81],
-    [111, 65],
-    [117, 81],
-    [123, 65],
-    [129, 81],
-    [135, 65],
-    [141, 81],
-    [147, 73],
-  ]);
-  line([
-    [147, 73],
-    [327, 73],
-  ]);
-  line([
-    [215, 73],
-    [215, 105],
-  ]);
-  line(
-    [
-      [202, 105],
-      [228, 105],
-    ],
-    accent,
-    2.8,
-  );
-  line(
-    [
-      [202, 112],
-      [228, 112],
-    ],
-    accent,
-    2.8,
-  );
-  line([
-    [215, 112],
-    [215, 158],
-  ]);
-  line([
-    [201, 158],
-    [229, 158],
-  ]);
-  line([
-    [206, 164],
-    [224, 164],
-  ]);
-  line([
-    [211, 170],
-    [219, 170],
-  ]);
-  for (const x of [44, 327]) {
-    ctx.beginPath();
-    ctx.arc(x, 73, 3.3, 0, 2 * Math.PI);
-    ctx.fillStyle = "#f4f7ed";
-    ctx.fill();
-    ctx.strokeStyle = "#49634f";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
-  ctx.beginPath();
-  ctx.arc(215, 73, 3.8, 0, 2 * Math.PI);
-  ctx.fillStyle = "#49634f";
-  ctx.fill();
-  label("VIN", 29, 58, "#536959", "11px Podkova, serif");
-  label("VOUT", 310, 58, "#536959", "11px Podkova, serif");
-  label("R1", 107, 37, "#253f2c");
-  label("10 kΩ", 100, 54, "#536959");
-  label("C1", 241, 108, accent);
-  label(
-    branches[branch].capacitance + " nF",
-    241,
-    129,
-    accent,
-    "bold 15px Podkova, serif",
-  );
-}
-
 function drawPlot(canvas) {
   const { ctx, width, height } = canvasContext(canvas);
   const left = 48,
@@ -249,24 +136,8 @@ function compare(view) {
         branches[source].capacitance + " nF",
       ]
     : [frequency(target), frequency(source)];
-  const body = isDesign
-    ? '<div class="pair board">' +
-      [target, source]
-        .map(
-          (b, i) =>
-            '<div class="pane"><div class="caption ' +
-            (i ? "new" : "") +
-            '"><i class="key"></i><b>' +
-            b +
-            "</b><small>" +
-            (i ? "Source" : "Target") +
-            '</small></div><canvas class="drawing" role="img" aria-label="RC low-pass filter with 10 kilohm resistor and ' +
-            branches[b].capacitance +
-            ' nanofarad capacitor"></canvas></div>',
-        )
-        .join("") +
-      "</div>"
-    : '<div class="board"><div class="series"><span><i class="key"></i><b>' +
+  if(isDesign) return '<div class="card-title row"><div><h2>Circuit comparison</h2><small>designs/input-filter.easim.json</small></div>'+tabs(view)+'</div><section id="board-live"></section><div class="card-foot"><a href="#merge" class="primary">Review merge →</a></div>';
+  const body = '<div class="board"><div class="series"><span><i class="key"></i><b>' +
       target +
       '</b> · dashed</span><span><i class="key new"></i><b>' +
       source +
@@ -334,14 +205,20 @@ function review() {
 function paint() {
   const view = location.hash.slice(1);
   if (view === "results") drawPlot(document.querySelector(".plot"));
-  else if (view !== "merge")
-    document
-      .querySelectorAll(".drawing")
-      .forEach((c, i) =>
-        drawSchematic(c, i ? source : target, i ? afterColor : beforeColor),
-      );
+
+}
+let disposeCanvas;
+function filterRecord(capacitance){
+  const node=(id,device,x,y,value,rotation=0)=>({id,position:{x,y},params:{reference:id,device,rotation,values:{value}}});
+  const nodes=[node('VIN','voltage-pulse',0,65,'',90),node('R1','resistor',140,0,'10k'),
+    node('C1','capacitor',275,78,capacitance+'n',90),node('GND','ground',275,158,'')];
+  const connect=(from,output,to,input,id)=>({from,output,to,input,id});
+  const edges=[connect('VIN','p','R1','p','input'),connect('R1','n','C1','p','output'),
+    connect('C1','n','GND','g','return'),connect('VIN','n','GND','g','common')];
+  return {design:{nodes,edges}};
 }
 function render() {
+  disposeCanvas?.();
   const view = ["results", "merge"].includes(location.hash.slice(1))
     ? location.hash.slice(1)
     : "design";
@@ -360,6 +237,9 @@ function render() {
   document.querySelector(".aside-note p").textContent =
     branches[source].message;
   document.querySelector(".aside-note code").textContent = branches[source].id;
+  if(view==='design')disposeCanvas=ReviewCanvas.mount(document.querySelector('#board-live'),'circuit',{
+    branches:[target,source],circuits:[target,source].map(name=>filterRecord(branches[name].capacitance))
+  });
   paint();
 }
 document.addEventListener("click", (event) => {

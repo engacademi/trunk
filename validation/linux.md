@@ -1,4 +1,12 @@
-# Linux CLI verification
+# Linux client verification
+
+## Trunk 0.3
+
+Ubuntu 22.04.2 LTS under WSL2 built the native release desktop and terminal binaries with Rust 1.95.0 and Git 2.34.1. The shipping build used `cargo build --locked --release --features desktop --bins`.
+
+- The release fixture run passed 19 library, account, project-discovery and working-copy tests, including cross-process credential storage in an isolated Linux Secret Service. The production feature set passed five library and account tests, including rejection of a loopback account server.
+- The release desktop test run passed nine checks covering project-list state, initials, binary and text previews, object-level comparison, model and circuit gestures, and depth-tested geometry drawing. These ran through native Rust fixtures. Windows provides the framebuffer captures for the packaged desktop experience.
+- The local target cache lived in the WSL distribution. Both operating systems used the same source checkout and Cargo.lock. Local test fixtures represented the Eng Academi account and website services.
 
 ## Trunk 0.2 account and versioning workflows
 

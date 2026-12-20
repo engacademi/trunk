@@ -68,6 +68,22 @@ fn handle(mut conn: TcpStream) {
             "Bearer redirect" => ("307 Temporary Redirect", ""),
             _ => ("401 Unauthorized", "{}"),
         }
+    } else if request.starts_with("GET /community/projects/mine") && auth == "Bearer fixture-bearer"
+    {
+        match request.split_whitespace().nth(1).unwrap_or_default() {
+            "/community/projects/mine" => (
+                "200 OK",
+                r#"{"items":[{"slug":"mech","title":"Mounting flange","role":"editor"}],"next_cursor":"more=="}"#,
+            ),
+            "/community/projects/mine?cursor=more%3D%3D" => (
+                "200 OK",
+                r#"{"items":[{"slug":"clock","title":"Clock","role":"owner"}],"next_cursor":null}"#,
+            ),
+            "/community/projects/mine?q=Filter+%26+PCB&archived=true" => {
+                ("200 OK", r#"{"items":[],"next_cursor":null}"#)
+            }
+            _ => ("422 Unprocessable Entity", "{}"),
+        }
     } else if request.starts_with("POST /auth/token ") {
         let fields: Vec<_> = url::form_urlencoded::parse(&body).collect();
         if fields.as_slice()

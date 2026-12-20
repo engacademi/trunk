@@ -1,16 +1,12 @@
 # Trunk interface proposals
 
-## Workflow library
+## Desktop and website proposals
 
-Browse the [full flow catalog](USER_FLOWS.md) or open its [interactive Windows desktop mockups](flows/index.html). Each entry has a direct screen link, an executable or proposed terminal equivalent, and a support label.
+[Your projects](flows/index.html#open) opens the signed-in project list. Select a project or open a folder from the bottom-left account menu. [Compare 3D models](flows/index.html#geometry) and [compare circuit diagrams](flows/index.html#schematic) use interactive objects from saved revisions. Select a difference to focus both canvases, then switch between side-by-side and overlaid outlines.
 
-## Windows desktop application
+Five reusable workspaces cover the [75 user flows](USER_FLOWS.md). Each intent stays accessible through its original link and the action menu. The inventory identifies the available CLI or desktop operation and remaining proposals. The desktop mockup uses local specimen records. [Windows desktop notes](desktop/README.md) · [Reproduce and validate the mockups](flows/README.md)
 
-Open the [interactive Windows desktop concept](desktop/index.html) or view the [design comparison](desktop/compare.png), [simulation results](desktop/results.png) and [merge confirmation](desktop/merge.png). The specimen project shows a change to a machined flange and its load response. These are proposed screens shown in desktop context. The [desktop design notes](desktop/README.md) describe the sample data and portable assets.
-
-## Website project workspace
-
-Open [the interactive mockup](mockup.html) in a browser. The three review states are [schematic](design.png), [saved result](results.png) and [merge confirmation](merge.png). Everything runs locally with specimen data. Pull, Push and Merge open action descriptions. Change branches reverses the comparison and updates the diagrams, result and merge destination. The mockup makes no project or filesystem writes.
+[Website comparison](mockup.html) connects the circuit canvas, results view and merge review for an RC filter specimen. Branch reversal swaps both diagrams and the result values. [Website schematic](design.png) · [Saved result](results.png) · [Merge confirmation](merge.png)
 
 ## What the current workspace does
 

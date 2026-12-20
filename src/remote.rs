@@ -21,11 +21,14 @@ fn run(command: &mut Command) -> Result<String, String> {
     Ok(message)
 }
 
-fn endpoint(base: &str, slug: &str) -> Result<Url, String> {
-    if slug.is_empty()
-        || slug.len() > 180
-        || !slug.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
-    {
+pub(crate) fn valid_slug(slug: &str) -> bool {
+    !slug.is_empty()
+        && slug.len() <= 180
+        && slug.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
+}
+
+pub(crate) fn endpoint(base: &str, slug: &str) -> Result<Url, String> {
+    if !valid_slug(slug) {
         return Err("Use the project slug from its Eng Academi URL.".into());
     }
     let mut url = Url::parse(base).map_err(|_| "Enter a valid Eng Academi API base URL.")?;
@@ -156,7 +159,7 @@ fn transport(root: &Path, url: &Url, session: &SessionCredential) -> Result<Comm
     Ok(cmd)
 }
 
-fn linked_url(root: &Path) -> Result<Option<Url>, String> {
+pub(crate) fn linked_url(root: &Path) -> Result<Option<Url>, String> {
     let output = git_command(root)
         .args(["config", "--local", "--get", LINK_KEY])
         .output()

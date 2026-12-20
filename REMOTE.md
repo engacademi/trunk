@@ -5,6 +5,7 @@ Sign in with your Eng Academi account in the desktop app or run `trunk auth logi
 ```text
 trunk auth login
 trunk auth status
+trunk project list
 trunk clone motor-study ./motor-study
 ```
 

@@ -15,10 +15,11 @@ fn output(command: &mut Command) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&result.stdout).into_owned())
 }
 
-fn clone_project(
+pub(crate) fn clone_project(
     cwd: &Path,
     args: &[OsString],
     session: &remote::SessionCredential,
+    allow_first_branch: bool,
 ) -> Result<String, String> {
     let usage = "Usage: trunk clone [--branch NAME] PROJECT_SLUG NEW_DIRECTORY";
     let (branch, slug, dest) = match args {
@@ -59,6 +60,14 @@ fn clone_project(
         "refs/remotes/trunk",
     ]))?;
     if !refs.is_empty() {
+        let branch = if allow_first_branch && !refs.lines().any(|r| r == "refs/remotes/trunk/main")
+        {
+            refs.lines()
+                .find_map(|r| r.strip_prefix("refs/remotes/trunk/"))
+                .ok_or("Missing project branch.")?
+        } else {
+            branch
+        };
         let tracking = format!("refs/remotes/trunk/{branch}");
         if !refs.lines().any(|r| r == tracking) {
             return Err(format!(
@@ -192,7 +201,7 @@ pub(crate) fn dispatch(
 ) -> Option<Result<String, String>> {
     let (cmd, rest) = args.split_first()?;
     Some(match cmd.to_str()? {
-        "clone" => clone_project(cwd, rest, session),
+        "clone" => clone_project(cwd, rest, session, false),
         "add" => stage(cwd, rest, false),
         "restore" if rest.first().is_some_and(|s| s == "--staged") => stage(cwd, &rest[1..], true),
         "commit" if rest.first().is_some_and(|s| s == "--staged") => match rest {

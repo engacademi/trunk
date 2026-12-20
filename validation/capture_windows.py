@@ -52,20 +52,26 @@ def main():
         threading.Thread(target=server.serve_forever, daemon=True).start()
         runner = Path(temp) / "trunk-gui-verification.exe"
         shutil.copyfile(exe, runner)
-        project = Path(temp) / "examples" / "Mounting flange"
+        project = Path(temp) / "examples" / "Mounting flange 0.3"
         subprocess.run([sys.executable, ROOT / "packaging/demo.py", project], check=True)
         env = {**os.environ, "TRUNK_CAPTURE_PROJECT": str(project),
                "TRUNK_API_URL": f"http://127.0.0.1:{server.server_port}"}
         env.pop("TRUNK_TOKEN", None)
-        for view, filename in (("welcome", "native-welcome.png"), ("compare", "native-compare.png")):
+        subprocess.run([runner, "working_test::inspect_history_and_commit_only_staged_file",
+                        "--ignored", "--exact", "--nocapture"], cwd=ROOT, env={**env, "TRUNK_TOKEN": token},
+                       check=True, timeout=55)
+        if "--history-only" in sys.argv:
+            server.shutdown()
+            return
+        for view, filename in (("welcome", "native-welcome.png"), ("overlay", "native-overlay.png"), ("schematic-side", "native-circuits.png"), ("schematic", "native-schematic.png"), ("compare", "native-compare.png")):
             output = ROOT / "validation" / filename
             temp_output = Path(temp) / filename
-            if view == "compare":
+            if view != "welcome":
                 env["TRUNK_TOKEN"] = token
             env.update(TRUNK_CAPTURE_VIEW=view, TRUNK_CAPTURE_FILE=str(temp_output))
             subprocess.run([runner, "capture_test::native_frame", "--ignored", "--exact", "--nocapture"],
                            cwd=ROOT, env=env, check=True, timeout=55)
-            if view == "compare" and not Account.verified:
+            if view != "welcome" and not Account.verified:
                 raise RuntimeError("The comparison view was never authenticated")
             shutil.copyfile(temp_output, output)
             print(f"Captured {output}", flush=True)

@@ -4,6 +4,8 @@
 
 ## Local workflow
 
+`trunk project list` shows the signed-in account's website projects, including collaborations. Add `--search TEXT` to query project titles and summaries, `--archived` for archived projects, or `--cursor CURSOR` for the next page. `trunk project open SLUG` prints the path to the same working copy the desktop opens. It downloads the first checkout and preserves local work when reopened. Use `trunk pull` to retrieve later updates. An empty Trunk history starts on main. Website-native saved designs enter the repository when their files are exported and committed.
+
 Sign in with `trunk auth login` before opening a project. The CLI and desktop use the same account and validate access through the website. See [Account and remote setup](../REMOTE.md).
 
 1. Open a dedicated directory with the simulation files and run `trunk init`. A new Git worktree stores the design, setup, libraries, results and notes. Add scratch caches and machine-specific paths to `.gitignore`. A project can also include plots exported as PNG or JPEG.
@@ -24,3 +26,7 @@ Run `trunk fetch` in a linked project to refresh the available branch heads. To 
 Trunk serializes writes, network operations and simulator runs across its CLI and desktop app with an OS-held repository lock. Concurrent attempts report a busy project and can be retried. Direct Git commands and file edits from other programs use their own locking behavior. Trunk removes its website bearer token from the environment passed to simulators and ordinary Git operations.
 
 Each revision versions the bytes of ordinary tracked files together. File type determines which solver or viewer can interpret a file. Native Git handles content reuse, branch history, ordinary text merging and binary conflicts. Trunk uses the local Git configuration `core.autocrlf=false` for reproducible bytes across operating systems. A project's explicit `.gitattributes` still applies. Nested repositories, Git LFS pointers and symlinks have Git's native semantics. Copy their required data into the project as ordinary files to make a self-contained revision.
+
+## Changes and history
+
+The Changes workspace lets you stage or unstage individual paths, inspect the staged or working diff, commit a selection, shelve work, and open a saved revision from History. Export a selected revision as a ZIP. The matching shell commands include `trunk show REV`, `trunk stash push -m TEXT`, `trunk stash pop`, `trunk restore --source REV -- FILE`, `trunk tag -a NAME -m TEXT`, `trunk archive REV --output NEW.zip`, `trunk reflog` and `trunk fsck`. Tags, shelves and branch rename/delete apply to the local project. Publishing uses branch refs.

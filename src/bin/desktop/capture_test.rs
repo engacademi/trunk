@@ -1,4 +1,4 @@
-use super::{window_options, Desktop, View};
+use super::{window_options, Desktop};
 use eframe::{egui, App};
 use std::{
     env,
@@ -11,7 +11,7 @@ use winit::platform::windows::EventLoopBuilderExtWindows;
 struct Capture {
     app: Desktop,
     output: PathBuf,
-    compare: bool,
+    mode: String,
     start: Instant,
     requested: bool,
     saved: bool,
@@ -19,7 +19,7 @@ struct Capture {
 }
 
 /// Look up the live button label and click its screen position.
-fn button_position(ctx: &egui::Context, label: &str) -> Option<egui::Pos2> {
+pub(super) fn button_position(ctx: &egui::Context, label: &str) -> Option<egui::Pos2> {
     let layers = ctx.memory(|memory| memory.layer_ids().collect::<Vec<_>>());
     ctx.graphics(|graphics| {
         layers
@@ -78,7 +78,7 @@ impl App for Capture {
             )
             .unwrap();
             self.saved = true;
-            if !self.compare {
+            if self.mode != "compare" {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                 return;
             }
@@ -88,7 +88,7 @@ impl App for Capture {
             "GUI did not reach capture state: {}",
             self.app.notice
         );
-        if self.compare && self.app.signed_in && self.app.job.is_none() {
+        if self.mode != "welcome" && self.app.signed_in && self.app.job.is_none() {
             if !self.app.ready {
                 self.click = button_position(ctx, "Open sample project");
             } else if self.saved {
@@ -102,14 +102,31 @@ impl App for Capture {
                 }
             }
         }
-        let ready = if self.compare {
-            self.app.signed_in
-                && self.app.reviewed
-                && matches!(
-                    self.app.previews.as_slice(),
-                    [View::Image(_), View::Image(_)]
-                )
-                && self.app.job.is_none()
+        let ready = if self.mode != "welcome" {
+            if let Some(canvas) = &self.app.canvas {
+                let kind = canvas.pair.scenes[0].kind;
+                if self.mode.starts_with("schematic") && kind != super::scene::Kind::Circuit {
+                    self.click = button_position(ctx, "filter.easim.json");
+                    false
+                } else if matches!(self.mode.as_str(), "schematic" | "overlay") && !canvas.overlay {
+                    self.click = button_position(ctx, "Overlay");
+                    false
+                } else if matches!(self.mode.as_str(), "schematic" | "overlay")
+                    && canvas.selected.is_none()
+                {
+                    let d = canvas
+                        .pair
+                        .deltas
+                        .first()
+                        .expect("The sample must contain a visual difference");
+                    self.click = button_position(ctx, &format!("{}     {}", d.label, d.detail));
+                    false
+                } else {
+                    self.app.job.is_none() && self.app.reviewed
+                }
+            } else {
+                false
+            }
         } else {
             assert!(
                 self.app.root.is_none()
@@ -133,7 +150,7 @@ impl App for Capture {
 fn native_frame() {
     let output = PathBuf::from(env::var_os("TRUNK_CAPTURE_FILE").expect("Capture destination"));
     let initial = PathBuf::from(env::var_os("TRUNK_CAPTURE_PROJECT").expect("Fixture path"));
-    let compare = env::var("TRUNK_CAPTURE_VIEW").unwrap() == "compare";
+    let mode = env::var("TRUNK_CAPTURE_VIEW").unwrap();
     let mut options = window_options();
     options.event_loop_builder = Some(Box::new(|builder| {
         builder.with_any_thread(true);
@@ -143,9 +160,9 @@ fn native_frame() {
         options,
         Box::new(move |cc| {
             Ok(Box::new(Capture {
-                app: Desktop::start(&cc.egui_ctx, (!compare).then_some(initial)),
+                app: Desktop::start(&cc.egui_ctx, (mode == "welcome").then_some(initial)),
                 output,
-                compare,
+                mode,
                 start: Instant::now(),
                 requested: false,
                 saved: false,

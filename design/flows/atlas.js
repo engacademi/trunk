@@ -1,149 +1,502 @@
 const flows = TRUNK_FLOWS;
-const groups = [...new Set(flows.map(flow => flow.group))];
-const content = document.getElementById('content');
-const sidebar = document.querySelector('.sidebar');
-const flowById = new Map(flows.map(flow => [flow.id, flow]));
-const esc = value => String(value ?? '').replace(/[&<>"']/g,
-  char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
-const link = id => '#' + id;
-const groupLink = group => '#library/' + encodeURIComponent(group);
-const marked = yes => yes ? ' aria-current="page"' : '';
-const category = (flow) => /^(text|schematic|conflict|run|retry-run|outputs|reproduce)$/.test(flow.id) ? 'Instrument front end' : flow.id === 'digital' ? 'Counter' : 'Mounting flange';
-function showSidebar(project, detail, heading, items, back) {
-  sidebar.innerHTML = '<header class="project"><h2>'+esc(project)+'</h2><code>'+esc(detail)+'</code></header>'+
-    '<p class="rail-caption">'+esc(heading)+'</p><nav class="rail-list">'+items+'</nav>'+
-    (back ? '<a class="library-link" href="#library">← All workflows</a>' : '<div class="remote"><i></i>Offline design preview</div>');
+const byId = new Map(flows.map((f) => [f.id, f]));
+const esc = (value) =>
+  String(value ?? "").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+const sidebar = document.querySelector(".sidebar"),
+  content = document.querySelector("#content");
+const projects = [
+  {
+    name: "Mounting flange",
+    slug: "mounting-flange",
+    stream: "Mechanical CAD",
+    role: "Owner",
+    entry: "geometry",
+  },
+  {
+    name: "Instrument front end",
+    slug: "instrument-front-end",
+    stream: "Electrical",
+    role: "Editor",
+    entry: "schematic",
+  },
+  {
+    name: "Counter timing",
+    slug: "counter-timing",
+    stream: "Digital logic",
+    role: "Viewer",
+    entry: "digital",
+  },
+];
+let current = projects[0],
+  signedIn = sessionStorage.getItem("trunk-preview-session") !== "signed-out";
+let branch = "wide-bore",
+  dispose,
+  staged = new Set(),
+  history = ["Widen the bore", "Save the baseline"];
+const files = [
+  "designs/flange.obj",
+  "designs/filter.easim.json",
+  "results/load.csv",
+];
+function go(id) {
+  if (location.hash === "#" + id) route();
+  else location.hash = id;
 }
-function featured(id, name, picture) {
-  return '<a class="featured" href="'+link(id)+'"><span class="feature-art lightboard">'+picture+'</span><strong>'+esc(name)+'</strong></a>';
+function actions(space, f) {
+  return (
+    '<label class="action-switch"><span>Action</span><select id="action-picker" aria-label="Workspace action">' +
+    space.actions
+      .map(
+        (id) =>
+          '<option value="' +
+          id +
+          '" ' +
+          (id === f.id ? "selected" : "") +
+          ">" +
+          esc(byId.get(id).title) +
+          "</option>",
+      )
+      .join("") +
+    "</select></label>"
+  );
 }
-function canvas(figure, side, label) {
-  return '<canvas role="img" data-figure="'+figure+'" data-side="'+side+'" aria-label="'+esc(label)+'"></canvas>';
+function navigation(space, flow) {
+  sidebar.innerHTML =
+    '<header class="project"><h2>' +
+    esc(space.id === "projects" ? "Eng Academi" : current.name) +
+    "</h2><code>" +
+    esc(space.id === "projects" ? "Project workspace" : current.slug) +
+    '</code></header><select id="mobile-workspace" aria-label="Choose workspace">' +
+    spaces
+      .map(
+        (s) =>
+          '<option value="' +
+          s.entry +
+          '" ' +
+          (s === space ? "selected" : "") +
+          ">" +
+          s.title +
+          "</option>",
+      )
+      .join("") +
+    '</select><nav class="rail-list" aria-label="Workspaces">' +
+    spaces
+      .map(
+        (s) =>
+          '<a href="#' +
+          s.entry +
+          '"' +
+          (s === space ? ' aria-current="page"' : "") +
+          ">" +
+          s.title +
+          "</a>",
+      )
+      .join("") +
+    "</nav>" +
+    (space.id === "compare"
+      ? '<h3 class="rail-caption">Changed files</h3><div class="object-links">' +
+        [
+          ["geometry", "flange.obj"],
+          ["schematic", "filter.easim.json"],
+          ["curves", "load.csv"],
+        ]
+          .map(
+            ([id, label]) =>
+              '<a href="#' +
+              id +
+              '"' +
+              (id === flow.id ? ' aria-current="page"' : "") +
+              ">" +
+              label +
+              "</a>",
+          )
+          .join("") +
+        "</div>"
+      : "") +
+    '<div class="account-foot"><div id="account-menu" hidden><a href="#open">My projects</a><button type="button" id="local-project">Open folder…</button><button type="button" id="logout">Sign out</button></div>' +
+    '<button type="button" class="account-trigger" aria-expanded="false" aria-controls="account-menu"><b>AL</b><span>ari.lin</span><i>⌃</i></button></div>';
+  document.querySelector("#mobile-workspace").onchange = (e) =>
+    go(e.target.value);
+  const trigger = sidebar.querySelector(".account-trigger"),
+    menu = sidebar.querySelector("#account-menu");
+  const close = () => {
+    menu.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+  };
+  trigger.onclick = () => {
+    menu.hidden = !menu.hidden;
+    trigger.setAttribute("aria-expanded", String(!menu.hidden));
+  };
+  menu.querySelector("a").onclick = close;
+  sidebar.querySelector("#local-project").onclick = () => {
+    close();
+    openLocal();
+  };
+  sidebar.querySelector("#logout").onclick = signOut;
 }
-function showLibrary(selected) {
-  showSidebar('Workflow library', flows.length+' desktop flows', 'Categories', ['All workflows',...groups].map((g,i) =>
-    '<a href="'+(i ? groupLink(g) : '#library')+'"'+marked(selected === g || (!i && !selected))+'>'+esc(g)+'<small>'+
-    (i ? flows.filter(f=>f.group===g).length : flows.length)+'</small></a>').join(''), false);
-  content.innerHTML='<header class="content-head"><h1>'+esc(selected || 'Workflow library')+'</h1><input class="library-search" id="search" type="search" placeholder="Search workflows" aria-label="Search workflows"></header>'+
-    (!selected ? '<div class="features">'+featured('geometry','Compare CAD','<img src="../desktop/assets/flange-wide-bore.png" alt="Flange with wide bore">')+
-    featured('schematic','Compare a schematic',canvas('circuit','new','RC low-pass filter'))+
-    featured('curves','Compare results',canvas('curves','new','Load and displacement graph'))+'</div>' : '')+
-    '<section id="library-results" aria-live="polite"></section>';
-  function filter() {
-    const query=document.querySelector('#search').value.trim().toLowerCase();
-    const matches=flows.filter(f=>(!selected || selected === f.group) &&
-      [f.title,f.goal,f.group,f.command].some(part=>part.toLowerCase().includes(query)));
-    document.querySelector('#library-results').innerHTML=groups.map(g=>{
-      const items=matches.filter(f=>f.group===g);
-      return items.length ? '<section class="library-group">'+(selected?'':'<h2>'+esc(g)+'</h2>')+
-        '<div class="link-grid">'+items.map(f=>'<a class="flow-link" href="'+link(f.id)+'">'+esc(f.title)+'<span aria-hidden="true">→</span></a>').join('')+'</div></section>' : '';
-    }).join('') || '<p>No matching workflows.</p>';
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".account-foot")) {
+    const menu = document.querySelector("#account-menu");
+    if (menu) {
+      menu.hidden = true;
+      document
+        .querySelector(".account-trigger")
+        .setAttribute("aria-expanded", "false");
+    }
   }
-  document.getElementById('search').addEventListener('input', filter);
-  filter();
-}
-function formField(field) {
-  const [label,value,type='text']=field;
-  const long = ['Comment','Note'].includes(label);
-  const control = long ? '<textarea required>'+esc(value)+'</textarea>' : '<input type="'+esc(type)+'" value="'+esc(value)+'" required autocomplete="off">';
-  return '<label class="field-box"><span>'+esc(label)+'</span>'+control+'</label>';
-}
-function rows(items) {
-  return items.length ? '<table class="rows"><tbody>'+items.map(row=>'<tr>'+row.map((cell,i)=>
-    i ? '<td>'+esc(cell)+'</td>' : '<th scope="row">'+esc(cell)+'</th>').join('')+'</tr>').join('')+'</tbody></table>' : '';
-}
-function fields(f) {
-  const chooser=f.choice ? '<label class="field-box"><span>'+esc(f.choice[0])+'</span><select id="choice">'+
-    f.choice.slice(1).map(opt=>'<option>'+esc(opt)+'</option>').join('')+'</select></label>' : '';
-  const thumbnail = f.thumbnail ? '<div class="cad-thumbnail lightboard"><img src="../desktop/assets/flange-wide-bore.png" alt="Flange part preview"></div>' : '';
-  return thumbnail+'<div class="form-body">'+f.fields.map(formField).join('')+rows(f.rows)+chooser+
-    (f.progress ? '<div class="meter"><progress value="'+f.progress+'" max="100" aria-label="Transferred"></progress><span>'+f.progress+'%</span></div>' : '')+
-    (f.confirm ? '<label class="check"><input type="checkbox" required>'+esc(f.confirm)+'</label>' : '')+
-    (f.hint ? '<p class="note">'+esc(f.hint)+'</p>' : '')+'</div>';
-}
-const pairs = {
-  'one-sided':['wide-bore','Added in wide-bore','results/bore-sweep.csv'],
-  geometry:['wide-bore','Bore diameter · 26 mm → 38 mm','designs/flange.png'],
-  circuit:['filter-tune','C1 · 10 nF → 22 nF','designs/filter.cir'],
-  timing:['gated-clock','At 35 ns · count 1 → 0','results/counter.vcd'],
-  curves:['wide-bore','At 2 kN · 0.12 mm → 0.17 mm','results/load.csv'],
-  text:['filter-tune','C1 · 10 nF → 22 nF','designs/filter.cir'],
-  conflict:['filter-tune','Both branches modified C1.','designs/filter.cir'],
-};
-function panelVisual(f) {
-  if(f.visual==='terminal') return '<div class="terminal-page"><pre class="transcript"><span class="prompt">PS C:&#92;Work&#92;mounting-flange&gt;</span> trunk status\n## wide-bore\n M designs/flange.step\n\n<span class="prompt">PS&gt;</span> trunk add -- designs/flange.step\n<span class="prompt">PS&gt;</span> trunk diff --staged\n…\n-#24=CIRCLE(… ,13.);\n+#24=CIRCLE(… ,19.);\n\n<span class="prompt">PS&gt;</span> trunk commit --staged -m "Widen bore"</pre></div>';
-  const [source,note] = pairs[f.visual];
-  function scene(side) {
-    const newer=side==='new', branch=newer?source:'main';
-    const cv=f.visual;
-    let art;
-    if(cv==='one-sided') {
-      art = newer ? canvas('curves',side,'Source result at 2 kN, displacement 0.17 mm') : '<p class="absent">File absent at this revision</p>';
-    } else if(cv==='geometry') {
-      art='<img src="../desktop/assets/flange-'+(newer?'wide-bore':'main')+'.png" alt="Flange with '+(newer?'38':'26')+' mm bore">';
-    } else if(cv==='text' || cv==='conflict') {
-      art='<pre class="netlist">* RC filter\nR1 in out 10k\n<span class="diff">C1 out 0 '+(newer?'22n':cv==='conflict'?'15n':'10n')+'</span>.ac dec 20 10 100k\n.end</pre>';
-    } else { art=canvas(cv,side,branch+' · '+note); }
-    return '<section class="revision"><h3><i></i>'+esc(branch)+'<small>'+ (newer ? 'a49d8c2' : '7bc2af1')+'</small></h3><div class="board lightboard">'+art+'</div></section>';
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    const menu = document.querySelector("#account-menu");
+    if (menu && !menu.hidden) {
+      menu.hidden = true;
+      const trigger = document.querySelector(".account-trigger");
+      trigger.setAttribute("aria-expanded", "false");
+      trigger.focus();
+    }
   }
-  return '<div class="compare-pair">'+scene('base')+scene('new')+'</div><p class="figure-note">'+esc(note)+'</p>'+
-    (f.id==='conflict' ? '<div class="form-body"><label class="field-box"><span>Reviewed working file · final C1 line</span><input required value="C1 out 0 22n"></label></div>' : '');
+});
+function signOut() {
+  sessionStorage.setItem("trunk-preview-session", "signed-out");
+  signedIn = false;
+  current = projects[0];
+  go("sign-in");
 }
-function actionMessage(f) {
-  const choice=document.getElementById('choice')?.value;
-  if (f.id==='switch') return 'Checked out '+choice+'.';
-  if (f.id==='stage') return choice==='Both files' ? 'Both files are staged.' : 'Staged '+choice+'.';
-  if (f.id==='unstage') return 'Unstaged '+choice+'. Local edits are preserved.';
-  if (f.id==='approve') return choice==='Approve' ? 'Approval recorded for these two revisions.' : 'Changes requested on this revision.';
-  if (f.id==='members') return 'Invitation prepared for the '+choice.toLowerCase()+' role.';
-  return f.outcome;
+function openLocal() {
+  const picker = document.createElement("input");
+  picker.type = "file";
+  picker.webkitdirectory = true;
+  picker.multiple = true;
+  picker.onchange = () => {
+    const name = picker.files[0]?.webkitRelativePath.split("/")[0];
+    if (name) {
+      current = { name, slug: "Local folder", entry: "geometry" };
+      go("status");
+    }
+  };
+  picker.click();
 }
-function showFlow(f) {
-  const siblings=flows.filter(item=>item.group===f.group);
-  const account=f.group===groups[0]&&f.id!=='terminal';
-  const project=category(f);
-  showSidebar(account?'Eng Academi':project, account?'Account & device':'C:\\Work\\'+project.toLowerCase().replaceAll(' ','-'),
-    f.group, siblings.map(item=>'<a href="'+link(item.id)+'"'+marked(item===f)+'>'+esc(item.title)+'</a>').join(''),true);
-  sidebar.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'});
-  const i=flows.indexOf(f), pair=pairs[f.visual];
-  content.innerHTML='<header class="content-head"><div><div class="context"><a href="#library">Workflows</a><span aria-hidden="true">/</span><a href="'+groupLink(f.group)+'">'+esc(f.group)+'</a></div><h1>'+esc(f.title)+'</h1></div></header>'+
-    '<form class="'+(pair?'':'stage')+'" id="flow-form"><section class="panel"><header class="panel-title"><h2>'+esc(f.panel)+'</h2>'+
-    (pair?'<small>'+esc(pair[2])+'</small>':'')+'</header>'+
-    (f.visual ? panelVisual(f) : fields(f))+
-    '<footer class="flow-actions"><button type="submit" class="primary">'+esc(f.action)+' →</button></footer></section></form>'+
-    '<div id="result" aria-live="polite"></div><details class="terminal-help"><summary>'+(/website/i.test(f.command)?'Website action':'Terminal equivalent')+
-    '</summary><code>'+esc(f.command)+'</code></details>'+
-    '<footer class="flow-bottom"><span>Mockup · '+esc(f.status)+'</span><nav class="pager" aria-label="Browse workflows">'+
-    (i>0?'<a href="'+link(flows[i-1].id)+'">← Previous</a>':'')+
-    (i+1<flows.length?'<a href="'+link(flows[i+1].id)+'">Next →</a>':'')+'</nav></footer>';
-  document.getElementById('flow-form').addEventListener('submit', event=>{
-    event.preventDefault();
-    const result=document.getElementById('result');
-    if(f.id==='artifact-store' && document.getElementById('choice').selectedIndex===1){
-      result.innerHTML='<div class="success limit"><strong>348 MiB required. Choose a store with enough capacity.</strong></div>';
-      result.scrollIntoView({block:'nearest'});
+function signIn() {
+  sidebar.innerHTML = '<header class="project"><h2>Eng Academi</h2></header>';
+  content.innerHTML =
+    '<div class="access-card panel"><h1>Sign in</h1><p>Offline account preview</p><button id="demo-login" class="primary">Continue as Ari Lin</button></div>';
+  document.querySelector("#demo-login").onclick = () => {
+    sessionStorage.removeItem("trunk-preview-session");
+    signedIn = true;
+    go("open");
+  };
+}
+function projectHome() {
+  return (
+    '<div class="list-tools"><input type="search" id="project-search" class="library-search" aria-label="Search projects" placeholder="Find a project"><button id="browse" type="button">Open folder…</button></div>' +
+    '<section class="project-list" aria-label="Website projects">' +
+    projects
+      .map(
+        (p, i) =>
+          '<button data-project="' +
+          i +
+          '"><span class="project-swatch s' +
+          i +
+          '">' +
+          ["◇", "∿", "⌁"][i] +
+          "</span><div><strong>" +
+          p.name +
+          "</strong><small>" +
+          p.stream +
+          "</small></div><span>" +
+          p.role +
+          "</span><b>→</b></button>",
+      )
+      .join("") +
+    '<p id="empty-projects" hidden>No matching projects.</p></section>'
+  );
+}
+function changesView() {
+  return (
+    '<section class="panel"><h2 class="section-label">Working changes</h2>' +
+    files
+      .map(
+        (file) =>
+          '<label class="file-check"><input type="checkbox" data-file="' +
+          file +
+          '" ' +
+          (staged.has(file) ? "checked" : "") +
+          "><span>" +
+          file +
+          "</span><small>Modified</small></label>",
+      )
+      .join("") +
+    '<div class="commit-strip"><input id="message" aria-label="Commit message" placeholder="Commit message"><button id="quick-commit" class="primary">Commit staged</button></div></section>' +
+    '<section class="history-strip"><h2>History</h2>' +
+    history.map((t) => "<p>" + esc(t) + "</p>").join("") +
+    "</section>"
+  );
+}
+function branchBar() {
+  return '<section class="branch-line"><span>Target</span><strong>main</strong><i>←</i><label>Source <select id="source"><option>wide-bore</option><option>trunk/wide-bore</option></select></label></section>';
+}
+function table(rows) {
+  return (
+    '<table class="rows"><tbody>' +
+    rows
+      .map(
+        ([label, ...values]) =>
+          "<tr><th>" +
+          esc(label) +
+          "</th>" +
+          values.map((v) => "<td>" + esc(v) + "</td>").join("") +
+          "</tr>",
+      )
+      .join("") +
+    "</tbody></table>"
+  );
+}
+function tray(f) {
+  const controls = f.fields
+    .map(
+      ([label, value, type = "text"]) =>
+        '<label class="field-box"><span>' +
+        esc(label) +
+        '</span><input type="' +
+        esc(type) +
+        '" value="' +
+        esc(value) +
+        '" required></label>',
+    )
+    .join("");
+  return (
+    '<form id="inline-action" class="action-tray panel"><header class="panel-title"><h2>' +
+    esc(f.title) +
+    "</h2><small>" +
+    esc(f.status) +
+    '</small></header><div class="form-body">' +
+    controls +
+    (f.rows.length ? table(f.rows) : "") +
+    (f.choice
+      ? '<label class="field-box"><span>' +
+        esc(f.choice[0]) +
+        '</span><select id="choice">' +
+        f.choice
+          .slice(1)
+          .map((t) => "<option>" + esc(t) + "</option>")
+          .join("") +
+        "</select></label>"
+      : "") +
+    (f.confirm
+      ? '<label class="check"><input type="checkbox" required>' +
+        esc(f.confirm) +
+        "</label>"
+      : "") +
+    (!controls && !f.rows.length && !f.choice
+      ? "<p>" + esc(f.goal) + "</p>"
+      : "") +
+    '</div><footer class="flow-actions"><button class="primary">' +
+    esc(f.action) +
+    "</button></footer></form>"
+  );
+}
+function compareView(f) {
+  if (["geometry", "schematic"].includes(f.id))
+    return '<div id="interactive"></div>';
+  if (["curves", "digital", "one-sided"].includes(f.id))
+    return (
+      '<div class="panel"><div class="compare-pair">' +
+      ["base", "new"]
+        .map(
+          (s, i) =>
+            '<section class="revision"><h3>' +
+            esc(i ? branch : "main") +
+            '</h3><div class="board lightboard">' +
+            (s === "base" && f.id === "one-sided"
+              ? '<p class="absent">File absent</p>'
+              : '<canvas data-figure="' +
+                (f.id === "digital" ? "timing" : "curves") +
+                '" data-side="' +
+                s +
+                '" aria-label="' +
+                esc(f.title) +
+                '"></canvas>') +
+            "</div></section>",
+        )
+        .join("") +
+      "</div></div>"
+    );
+  if (f.id === "text")
+    return (
+      '<div class="panel"><div class="compare-pair">' +
+      ["1u", "2.2u"]
+        .map(
+          (v, i) =>
+            '<section class="revision"><h3>' +
+            esc(i ? branch : "main") +
+            '</h3><pre class="netlist">C1 out 0 ' +
+            v +
+            "</pre></section>",
+        )
+        .join("") +
+      "</div></div>"
+    );
+  return tray(f);
+}
+function presentation(space, f) {
+  navigation(space, f);
+  let body = "";
+  const activeCompare = space.id === "compare",
+    home = space.id === "projects" && f.id === "open";
+  const primary =
+    home ||
+    f.id === "status" ||
+    (activeCompare && !["units", "binary"].includes(f.id));
+  if (space.id === "projects") body = projectHome();
+  if (space.id === "changes") body = changesView();
+  if (space.id === "compare")
+    body =
+      branchBar() +
+      compareView(f) +
+      '<div class="merge-foot"><a href="#merge" class="primary">Review merge →</a></div>';
+  if (space.id === "sync")
+    body =
+      branchBar() +
+      '<div class="sync-tabs">' +
+      ["fetch", "pull", "push", "merge"]
+        .map(
+          (id) =>
+            '<a href="#' +
+            id +
+            '" class="' +
+            (f.id === id ? "chosen" : "") +
+            '">' +
+            byId.get(id).action +
+            "</a>",
+        )
+        .join("") +
+      "</div>";
+  if (!primary && !activeCompare) body += tray(f);
+  content.innerHTML =
+    '<header class="content-head"><h1>' +
+    esc(
+      home ? "Your projects" : activeCompare ? "Compare branches" : space.title,
+    ) +
+    '</h1><div class="head-actions">' +
+    (activeCompare
+      ? '<a href="#pull">↓ Pull</a><a href="#push">↑ Push</a>'
+      : "") +
+    actions(space, f) +
+    "</div></header>" +
+    body +
+    '<div id="result" role="status"></div><details class="terminal-help"><summary>Terminal equivalent</summary><code>' +
+    esc(f.command) +
+    "</code></details>";
+  document.querySelector("#action-picker").onchange = (e) => go(e.target.value);
+  document.querySelector("#browse")?.addEventListener("click", openLocal);
+  document.querySelector("#project-search")?.addEventListener("input", (e) => {
+    const query = e.target.value.trim().toLowerCase(),
+      buttons = [...content.querySelectorAll("[data-project]")];
+    buttons.forEach((b) => {
+      b.hidden = !b.textContent.toLowerCase().includes(query);
+    });
+    document.querySelector("#empty-projects").hidden = buttons.some(
+      (b) => !b.hidden,
+    );
+  });
+  content.querySelectorAll("[data-project]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        current = projects[Number(b.dataset.project)];
+        go(current.entry);
+      }),
+  );
+  content
+    .querySelectorAll("[data-file]")
+    .forEach(
+      (b) =>
+        (b.onchange = () =>
+          b.checked
+            ? staged.add(b.dataset.file)
+            : staged.delete(b.dataset.file)),
+    );
+  const result = document.querySelector("#result");
+  document.querySelector("#quick-commit")?.addEventListener("click", () => {
+    const message = document.querySelector("#message").value.trim();
+    if (!message || !staged.size) {
+      result.textContent = "Select files and enter a commit message.";
       return;
     }
-    result.innerHTML='<div class="success"><strong>'+esc(actionMessage(f))+'</strong>'+
-      (f.next?'<a href="'+link(f.next)+'">'+esc(flowById.get(f.next).title)+' →</a>':'')+'</div>';
-    if (f.progress){const progress=content.querySelector('progress');progress.value=100;progress.nextElementSibling.textContent='100%';}
-    result.scrollIntoView({block:'nearest'});
+    history.unshift(message);
+    staged.clear();
+    route();
+    document.querySelector("#result").textContent = "Saved in this preview.";
   });
-}
-function route() {
-  const hash=location.hash.slice(1);
-  const flow=flowById.get(hash);
-  if(flow) showFlow(flow);
-  else {
-    let group='';
-    try { group=decodeURIComponent(hash.split('/')[1] || ''); } catch { group=''; }
-    showLibrary(groups.includes(group)?group:'');
+  document.querySelector("#inline-action")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (f.id === "sign-out") {
+      signOut();
+      return;
+    }
+    if (
+      f.id === "artifact-store" &&
+      document.querySelector("#choice").selectedIndex === 1
+    ) {
+      result.textContent = "Insufficient capacity for 348 MiB.";
+      return;
+    }
+    const child = f.next ? byId.get(f.next) : null;
+    result.innerHTML =
+      '<div class="success"><strong>' +
+      esc(f.outcome) +
+      "</strong>" +
+      (child
+        ? '<a href="#' + child.id + '">' + esc(child.title) + " →</a>"
+        : "") +
+      "</div>";
+  });
+  const source = document.querySelector("#source");
+  if (source) {
+    source.value = branch;
+    source.onchange = () => {
+      branch = source.value;
+      route();
+    };
   }
-  content.scrollTop=0;
-  document.title=(flow?.title || 'Workflow library')+' · Trunk';
+  const viewer = document.querySelector("#interactive");
+  if (viewer)
+    dispose = ReviewCanvas.mount(
+      viewer,
+      f.id === "geometry" ? "geometry" : "circuit",
+      { branches: ["main", branch] },
+    );
   paintFigures();
 }
-window.addEventListener('hashchange',route);
-window.addEventListener('resize',paintFigures);
+function route() {
+  dispose?.();
+  dispose = null;
+  const hash = location.hash.slice(1),
+    space = spaces.find((s) => s.id === hash);
+  let previousCategory = "";
+  if (hash.startsWith("library/"))
+    try {
+      previousCategory = decodeURIComponent(hash.slice(8));
+    } catch {}
+  const f =
+    byId.get(hash) ||
+    flows.find((f) => f.group === previousCategory) ||
+    byId.get(space?.entry || "open");
+  if (!signedIn || f.id === "sign-in") signIn();
+  else
+    presentation(
+      spaces.find((s) => s.actions.includes(f.id)),
+      f,
+    );
+  content.scrollTop = 0;
+  document.title = (!signedIn ? "Sign in" : f.title) + " · Trunk";
+}
+window.addEventListener("hashchange", route);
+window.addEventListener("resize", paintFigures);
 route();
 document.fonts.ready.then(paintFigures);
