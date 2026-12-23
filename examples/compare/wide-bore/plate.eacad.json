@@ -1,0 +1,16 @@
+{
+  "schema": "engacademi.cad.v2",
+  "engine": "cadcraft-0.20.1+solidcraft-0.42.0",
+  "title": "Base plate",
+  "id": "30aa0232-bf74-4de2-8cc8-000000000002",
+  "designId": "aefb12ec-9982-4e79-ab40-7f0c5a9f3010",
+  "parent": 101,
+  "branch": "wide-bore",
+  "message": "Plate revision 2",
+  "createdAt": "2026-11-20T12:00:00Z",
+  "drawing": {
+    "name": "Workspace.eadesign.json",
+    "data": "eyJmb3JtYXQiOiJlbmdhY2FkZW1pLmRlc2lnbi8xIiwiZHJhd2luZyI6eyJuYW1lIjoicGxhdGUuZHhmIiwiZGF0YSI6Ik1BcFRSVU5VU1U5T0NqSUtTRVZCUkVWU0Nqa0tKRWxPVTFWT1NWUlRDamN3Q2pRS01BcEZUa1JUUlVNS01BcFRSVU5VU1U5T0NqSUtSVTVVU1ZSSlJWTUtNQXBNU1U1RkNqVUtRVEVLT0FwUWJHRjBaUW94TUFvd0NqSXdDakFLTVRFS056UUtNakVLTUFvd0NrTkpVa05NUlFvMUNrSXhDamdLUW05eVpRb3hNQW96TlFveU1Bb3lNQW8wTUFveE9Rb3dDa1ZPUkZORlF3b3dDa1ZQUmdvPSJ9LCJtb2RlbCI6eyJuYW1lIjoiQmFzZSBwbGF0ZSIsInRleHQiOiJ7XCJmb3JtYXRcIjpcInNvbGlkY3JhZnQvNTdcIixcInBhcmFtc1wiOlt7XCJuYW1lXCI6XCJwbGF0ZV93aWR0aFwiLFwiZXhwcmVzc2lvblwiOlwiNzQgbW1cIn1dLFwiZmVhdHVyZXNcIjpbe1widHlwZVwiOlwiYm94XCIsXCJpZFwiOjEsXCJuYW1lXCI6XCJCYXNlIHBsYXRlXCIsXCJsZW5ndGhcIjpcInBsYXRlX3dpZHRoXCIsXCJ3aWR0aFwiOlwiNDBcIixcImhlaWdodFwiOlwiOCBtbVwifV19In19"
+  },
+  "sha256": "a033a585133f492d058ed0b73bf7f1aa223ab8c25230a6719ad61b520bafe865"
+}

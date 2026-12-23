@@ -1,0 +1,16 @@
+{
+  "schema": "engacademi.cad.v2",
+  "engine": "cadcraft-0.20.1+solidcraft-0.42.0",
+  "title": "Base plate",
+  "id": "30aa0232-bf74-4de2-8cc8-000000000001",
+  "designId": "aefb12ec-9982-4e79-ab40-7f0c5a9f3010",
+  "parent": null,
+  "branch": "main",
+  "message": "Plate revision 1",
+  "createdAt": "2026-11-20T12:00:00Z",
+  "drawing": {
+    "name": "Workspace.eadesign.json",
+    "data": "eyJmb3JtYXQiOiJlbmdhY2FkZW1pLmRlc2lnbi8xIiwiZHJhd2luZyI6eyJuYW1lIjoicGxhdGUuZHhmIiwiZGF0YSI6Ik1BcFRSVU5VU1U5T0NqSUtTRVZCUkVWU0Nqa0tKRWxPVTFWT1NWUlRDamN3Q2pRS01BcEZUa1JUUlVNS01BcFRSVU5VU1U5T0NqSUtSVTVVU1ZSSlJWTUtNQXBNU1U1RkNqVUtRVEVLT0FwUWJHRjBaUW94TUFvd0NqSXdDakFLTVRFS056QUtNakVLTUFvd0NrTkpVa05NUlFvMUNrSXhDamdLUW05eVpRb3hNQW96TlFveU1Bb3lNQW8wTUFveE13b3dDa1ZPUkZORlF3b3dDa1ZQUmdvPSJ9LCJtb2RlbCI6eyJuYW1lIjoiQmFzZSBwbGF0ZSIsInRleHQiOiJ7XCJmb3JtYXRcIjpcInNvbGlkY3JhZnQvNTdcIixcInBhcmFtc1wiOlt7XCJuYW1lXCI6XCJwbGF0ZV93aWR0aFwiLFwiZXhwcmVzc2lvblwiOlwiNzAgbW1cIn1dLFwiZmVhdHVyZXNcIjpbe1widHlwZVwiOlwiYm94XCIsXCJpZFwiOjEsXCJuYW1lXCI6XCJCYXNlIHBsYXRlXCIsXCJsZW5ndGhcIjpcInBsYXRlX3dpZHRoXCIsXCJ3aWR0aFwiOlwiNDBcIixcImhlaWdodFwiOlwiNiBtbVwifV19In19"
+  },
+  "sha256": "8d98cb82ce1ac1355a7b1286f4d86413c2374e0e45ec68fd845819fa5fde9ed8"
+}

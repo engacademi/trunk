@@ -1,0 +1,115 @@
+{
+  "platform": "Windows-11-10.0.26200-SP0",
+  "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "git": "git version 2.42.0.windows.2",
+  "trunk": "trunk 0.1.0",
+  "cli_sha256": "69c303592961452a5cd8c69680526cc61bee1284158fc48d21220fd4163dfedb",
+  "trials": [
+    {
+      "system": "Git",
+      "seed": 1,
+      "elapsed_ms": 179.452,
+      "tree": "0c08c6f16c5dec8fa896f66ff4ce92d5946ebe5d",
+      "before_sha256": "431ad49c56b15bf5722dd44b50f6ab240a087866b0dd60e9f7054d6da3746bf9",
+      "after_sha256": "99f2deb6cf2fdc979a3643af855e7104c08d327c8976199f09f46cc348382b98",
+      "correct": true,
+      "object_file_bytes": 8391870
+    },
+    {
+      "system": "Trunk",
+      "seed": 1,
+      "elapsed_ms": 384.541,
+      "tree": "0c08c6f16c5dec8fa896f66ff4ce92d5946ebe5d",
+      "before_sha256": "431ad49c56b15bf5722dd44b50f6ab240a087866b0dd60e9f7054d6da3746bf9",
+      "after_sha256": "99f2deb6cf2fdc979a3643af855e7104c08d327c8976199f09f46cc348382b98",
+      "correct": true,
+      "object_file_bytes": 8391870
+    },
+    {
+      "system": "Trunk",
+      "seed": 2,
+      "elapsed_ms": 406.376,
+      "tree": "589461bb139b8f6ab62ec62fbf525ea74883307e",
+      "before_sha256": "e0aa5fcdb994f3097c5395c64bf6be70b8bd06b6b2517810abfe6480ea5fc34e",
+      "after_sha256": "f7416429c56b2594f1a56198dfa23959fdd7d3416d439bed42765eb11c856521",
+      "correct": true,
+      "object_file_bytes": 8391869
+    },
+    {
+      "system": "Git",
+      "seed": 2,
+      "elapsed_ms": 387.967,
+      "tree": "589461bb139b8f6ab62ec62fbf525ea74883307e",
+      "before_sha256": "e0aa5fcdb994f3097c5395c64bf6be70b8bd06b6b2517810abfe6480ea5fc34e",
+      "after_sha256": "f7416429c56b2594f1a56198dfa23959fdd7d3416d439bed42765eb11c856521",
+      "correct": true,
+      "object_file_bytes": 8391869
+    },
+    {
+      "system": "Git",
+      "seed": 3,
+      "elapsed_ms": 181.413,
+      "tree": "51f76848e8e748fc5899d3b5abbce7e24b8e57cc",
+      "before_sha256": "979602ee71bc771b109ade6103acafd8d929422f36f05c8e1a92225eb79a1775",
+      "after_sha256": "f5ce5116473d2813bdb068eb85196946386a6e790324f5094351cbb4fd36fb36",
+      "correct": true,
+      "object_file_bytes": 8391867
+    },
+    {
+      "system": "Trunk",
+      "seed": 3,
+      "elapsed_ms": 618.53,
+      "tree": "51f76848e8e748fc5899d3b5abbce7e24b8e57cc",
+      "before_sha256": "979602ee71bc771b109ade6103acafd8d929422f36f05c8e1a92225eb79a1775",
+      "after_sha256": "f5ce5116473d2813bdb068eb85196946386a6e790324f5094351cbb4fd36fb36",
+      "correct": true,
+      "object_file_bytes": 8391871
+    },
+    {
+      "system": "Trunk",
+      "seed": 4,
+      "elapsed_ms": 405.203,
+      "tree": "e0ee5d8438433841097db9b48cb60ed166ca8750",
+      "before_sha256": "77dceb196486c6cab355961e5ffc7c12f81b89287359cd9edf9904ff7dfd35f8",
+      "after_sha256": "e49fef70fb4a215e2796080daf2f1184fc47d6249f6dfe4382bba645fbda83c1",
+      "correct": true,
+      "object_file_bytes": 8391868
+    },
+    {
+      "system": "Git",
+      "seed": 4,
+      "elapsed_ms": 197.212,
+      "tree": "e0ee5d8438433841097db9b48cb60ed166ca8750",
+      "before_sha256": "77dceb196486c6cab355961e5ffc7c12f81b89287359cd9edf9904ff7dfd35f8",
+      "after_sha256": "e49fef70fb4a215e2796080daf2f1184fc47d6249f6dfe4382bba645fbda83c1",
+      "correct": true,
+      "object_file_bytes": 8391866
+    },
+    {
+      "system": "Git",
+      "seed": 5,
+      "elapsed_ms": 435.435,
+      "tree": "e4ea1c4cb3057f009f81fa103f9e3a6b0c51716a",
+      "before_sha256": "a9004762db4baf982f1a1371e6db736ff15084cfa654d40dd91be61bc6dfc21a",
+      "after_sha256": "9a003c7c900244cf2ca6f82ccef12431a8951e886bcc3e51b51d48638fee708c",
+      "correct": true,
+      "object_file_bytes": 8391867
+    },
+    {
+      "system": "Trunk",
+      "seed": 5,
+      "elapsed_ms": 489.581,
+      "tree": "e4ea1c4cb3057f009f81fa103f9e3a6b0c51716a",
+      "before_sha256": "a9004762db4baf982f1a1371e6db736ff15084cfa654d40dd91be61bc6dfc21a",
+      "after_sha256": "9a003c7c900244cf2ca6f82ccef12431a8951e886bcc3e51b51d48638fee708c",
+      "correct": true,
+      "object_file_bytes": 8391868
+    }
+  ],
+  "all_controls_passed": true,
+  "median_ms": {
+    "Git": 197.212,
+    "Trunk": 406.376
+  },
+  "git_over_trunk_ratio": 0.48529440715002853
+}

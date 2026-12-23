@@ -1,0 +1,68 @@
+resistor	value	Resistance	Ω
+potentiometer	value	Total resistance	Ω
+potentiometer	position	Wiper fraction
+capacitor	value	Capacitance	F
+capacitor	esr	Series resistance	Ω
+inductor	value	Inductance	H
+transformer	primary	Primary inductance	H
+transformer	secondary	Secondary inductance	H
+transformer	coupling	Coupling coefficient
+voltage-dc	value	DC value	V
+voltage-dc	ac	Small-signal AC amplitude	V
+voltage-sine	value	DC value	V
+voltage-sine	ac	Small-signal AC amplitude	V
+voltage-sine	amplitude	Amplitude	V
+voltage-sine	frequency	Frequency	Hz
+voltage-pulse	value	DC value	V
+voltage-pulse	ac	Small-signal AC amplitude	V
+voltage-pulse	high	High value	V
+voltage-pulse	delay	Delay	s
+voltage-pulse	rise	Rise time	s
+voltage-pulse	fall	Fall time	s
+voltage-pulse	width	Pulse width	s
+voltage-pulse	period	Period	s
+voltage-pwl	value	DC value	V
+voltage-pwl	ac	Small-signal AC amplitude	V
+current-dc	value	DC value	A
+current-dc	ac	Small-signal AC amplitude	A
+current-sine	value	DC value	A
+current-sine	ac	Small-signal AC amplitude	A
+current-sine	amplitude	Amplitude	A
+current-sine	frequency	Frequency	Hz
+current-pulse	value	DC value	A
+current-pulse	ac	Small-signal AC amplitude	A
+current-pulse	high	High value	A
+current-pulse	delay	Delay	s
+current-pulse	rise	Rise time	s
+current-pulse	fall	Fall time	s
+current-pulse	width	Pulse width	s
+current-pulse	period	Period	s
+current-pwl	value	DC value	A
+current-pwl	ac	Small-signal AC amplitude	A
+vcvs	gain	Gain	V/V
+vccs	gain	Gain	S
+ccvs	gain	Gain	Ω
+cccs	gain	Gain	A/A
+nmos	width	Width	m
+nmos	length	Length	m
+nmos-4	width	Width	m
+nmos-4	length	Length	m
+pmos	width	Width	m
+pmos	length	Length	m
+pmos-4	width	Width	m
+pmos-4	length	Length	m
+opamp	gain	Open-loop gain	V/V
+opamp	rout	Output resistance	Ω
+comparator	gain	Open-loop gain	V/V
+comparator	rout	Output resistance	Ω
+switch	closed	Closed (0 or 1)
+switch	ron	On resistance	Ω
+switch	roff	Off resistance	Ω
+voltage-switch	threshold	Switch threshold	V
+voltage-switch	hysteresis	Hysteresis	V
+voltage-switch	ron	On resistance	Ω
+voltage-switch	roff	Off resistance	Ω
+current-switch	threshold	Switch threshold	A
+current-switch	hysteresis	Hysteresis	A
+current-switch	ron	On resistance	Ω
+current-switch	roff	Off resistance	Ω

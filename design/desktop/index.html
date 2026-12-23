@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trunk · Compare branches</title>
+<a href="../flows/index.html#geometry">Open Compare</a>
+<script>
+  const previous={compare:'geometry',model:'geometry',results:'curves',merge:'merge'};
+  const requested=location.hash.slice(1);
+  location.replace('../flows/index.html#'+encodeURIComponent(previous[requested]||requested||'geometry'));
+</script>
+</html>

@@ -1,0 +1,163 @@
+.review-stage {
+  overflow: hidden;
+  border: 1px solid #becebe;
+  border-radius: 10px;
+  background: #fbfdf9;
+}
+.review-tools,
+.review-modes,
+.camera-tools,
+.change-heading,
+.change-item,
+.review-caption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.review-tools {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-bottom: 1px solid #cbd8ca;
+}
+.review-tools strong {
+  font-size: 18px;
+  font-weight: 600;
+}
+.review-modes {
+  gap: 0;
+  border: 1px solid #aebfae;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.review-modes button,
+.camera-tools button {
+  color: #294732;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  padding: 4px 10px;
+  border-radius: 0;
+  box-shadow: none;
+}
+.review-modes button[aria-pressed="true"] {
+  background: #e1eddf;
+  color: #175332;
+}
+.review-glass {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.review-glass.over {
+  grid-template-columns: minmax(0, 1fr);
+}
+.review-glass section {
+  min-width: 0;
+  border-right: 1px solid #d3ded0;
+}
+.review-glass section:last-child {
+  border-right: 0;
+}
+.review-caption {
+  margin: 0;
+  padding: 6px 12px;
+  background: #edf3e8;
+  font-weight: 500;
+}
+.review-caption b,
+.change-key {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.review-caption small {
+  margin-left: auto;
+  color: #617467;
+}
+.old-key {
+  background: #755ca2;
+}
+.new-key {
+  background: #287653;
+}
+.review-pane {
+  display: block;
+  width: 100%;
+  height: clamp(190px, 29vh, 310px);
+  touch-action: none;
+  cursor: grab;
+  background: radial-gradient(circle at 10px 10px, #c4d4c6 0.7px, transparent 1px) 0 0 / 16px 16px, radial-gradient(ellipse at 50% 42%, #fcfdf8, #eef3e9);
+}
+.review-pane:active {
+  cursor: grabbing;
+}
+.review-pane:focus-visible {
+  outline: 2px solid #2d7650;
+  outline-offset: -3px;
+}
+.camera-tools {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 10px;
+  border-block: 1px solid #d2ddcf;
+}
+.camera-tools small {
+  margin-right: auto;
+  color: #5e6e60;
+  font-size: 12px;
+}
+.camera-tools button {
+  border-radius: 4px;
+}
+.camera-tools button:hover {
+  background: #e4ecdf;
+}
+.change-heading {
+  font-size: 16px;
+  padding: 8px 14px 4px;
+}
+.change-heading span {
+  color: #617566;
+  font-size: 13px;
+}
+.change-item {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  padding: 7px 14px;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+}
+.change-item:hover,
+.change-item[aria-pressed="true"] {
+  background: #ebf2e6;
+  box-shadow: inset 3px 0 #37764d;
+}
+.change-item span {
+  color: #53685a;
+  margin-left: auto;
+  font-size: 14px;
+}
+.review-caption b + b {
+  margin-left: 8px;
+}
+@media (max-width: 700px) {
+  .review-glass {
+    grid-template-columns: 1fr;
+  }
+  .review-pane {
+    height: 175px;
+  }
+  .camera-tools small {
+    width: 100%;
+  }
+  .change-item {
+    flex-wrap: wrap;
+  }
+  .change-item span {
+    margin: 0;
+  }
+}

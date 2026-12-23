@@ -1,0 +1,264 @@
+{
+  "format": "engacademi.easim",
+  "schemaVersion": 1,
+  "engine": {
+    "id": "ea.phasor.graph",
+    "version": "1.0.0"
+  },
+  "model": "Physical electrical nets solved by ngspice; explicit scalar source/probe adapters.",
+  "units": {
+    "voltage": "V_RMS",
+    "frequency": "Hz",
+    "resistance": "ohm",
+    "capacitance": "F",
+    "sourcePhase": "degrees"
+  },
+  "design": {
+    "schemaVersion": 1,
+    "id": "portable-design",
+    "title": "Series RLC filter",
+    "nodes": [
+      {
+        "id": "vin-source",
+        "version": "1.0.0",
+        "position": {
+          "x": 140,
+          "y": 300
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "voltage-pulse",
+          "reference": "V1",
+          "values": {
+            "value": "0",
+            "ac": "1",
+            "high": "1",
+            "delay": "100u",
+            "rise": "1u",
+            "fall": "1u",
+            "width": "20m",
+            "period": "40m"
+          },
+          "rotation": 90,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "resistor",
+        "version": "1.0.0",
+        "position": {
+          "x": 370,
+          "y": 160
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "resistor",
+          "reference": "R1",
+          "values": {
+            "value": "100"
+          },
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "inductor",
+        "version": "1.0.0",
+        "position": {
+          "x": 600,
+          "y": 160
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "inductor",
+          "reference": "L1",
+          "values": {
+            "value": "10m"
+          },
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "series-current",
+        "version": "1.0.0",
+        "position": {
+          "x": 820,
+          "y": 160
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "current-probe",
+          "reference": "I1",
+          "values": {},
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "capacitor",
+        "version": "1.0.0",
+        "position": {
+          "x": 1010,
+          "y": 310
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "capacitor",
+          "reference": "C1",
+          "values": {
+            "value": "1u",
+            "esr": "0"
+          },
+          "rotation": 90,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "ground",
+        "version": "1.0.0",
+        "position": {
+          "x": 140,
+          "y": 560
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "ground",
+          "reference": "G1",
+          "values": {},
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "input-probe",
+        "version": "1.0.0",
+        "position": {
+          "x": 120,
+          "y": 80
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "voltage-probe",
+          "reference": "VIN",
+          "values": {},
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "output-probe",
+        "version": "1.0.0",
+        "position": {
+          "x": 1010,
+          "y": 80
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "voltage-probe",
+          "reference": "VOUT",
+          "values": {},
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "wire-1",
+        "from": "vin-source",
+        "output": "p",
+        "to": "resistor",
+        "input": "p"
+      },
+      {
+        "id": "wire-2",
+        "from": "resistor",
+        "output": "n",
+        "to": "inductor",
+        "input": "p"
+      },
+      {
+        "id": "wire-3",
+        "from": "inductor",
+        "output": "n",
+        "to": "series-current",
+        "input": "p"
+      },
+      {
+        "id": "wire-4",
+        "from": "series-current",
+        "output": "n",
+        "to": "capacitor",
+        "input": "p"
+      },
+      {
+        "id": "wire-5",
+        "from": "capacitor",
+        "output": "n",
+        "to": "ground",
+        "input": "g"
+      },
+      {
+        "id": "wire-6",
+        "from": "vin-source",
+        "output": "n",
+        "to": "ground",
+        "input": "g"
+      },
+      {
+        "id": "wire-7",
+        "from": "input-probe",
+        "output": "p",
+        "to": "vin-source",
+        "input": "p"
+      },
+      {
+        "id": "wire-8",
+        "from": "input-probe",
+        "output": "n",
+        "to": "ground",
+        "input": "g"
+      },
+      {
+        "id": "wire-9",
+        "from": "output-probe",
+        "output": "p",
+        "to": "capacitor",
+        "input": "p"
+      },
+      {
+        "id": "wire-10",
+        "from": "output-probe",
+        "output": "n",
+        "to": "ground",
+        "input": "g"
+      }
+    ]
+  },
+  "designSha256": "0728f86a69b7d738b0ff0b0ebf5059d763eff117a868ff120dc943f4d9db813a"
+}
