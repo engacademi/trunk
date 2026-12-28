@@ -3,6 +3,7 @@
 //! The script sees nothing but the text it is given. It has no files, no network, no clock and no chance, and it is
 //! stopped when it takes too long or too much memory. A design may come from anyone, and so may what it does to a
 //! converter.
+use crate::patience::PATIENCE;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use flate2::{read::DeflateDecoder, write::DeflateEncoder, Compression};
 use rquickjs::{function::Args, Context, Ctx, Exception, Function, Runtime, TypedArray};
@@ -24,6 +25,7 @@ const MOST: usize = 3;
 /// Threads that Rust starts have 2 MB of stack.
 const STACK: usize = 1024 * 1024;
 const TIME: Duration = Duration::from_secs(60);
+const TOO_LONG: &str = "takes too long to convert";
 /// No file inside a design is larger than this.
 const UNPACKED: usize = 32 * 1024 * 1024;
 
@@ -149,7 +151,7 @@ impl Sandbox {
             let answer = run().map_err(|_| {
                 ctx.catch();
                 if Instant::now() > self.until.get() {
-                    "takes too long to convert".to_string()
+                    TOO_LONG.to_string()
                 } else {
                     "is too large or too deeply nested to convert".to_string()
                 }
@@ -162,7 +164,12 @@ impl Sandbox {
 
 /// Runs one converter. The error is the end of a sentence that begins with the name of the design.
 pub fn call(name: &str, texts: &[&str]) -> Result<Value, String> {
-    with(SCRIPT, name, texts, TIME)
+    let begin = Instant::now();
+    let answer = with(SCRIPT, name, texts, PATIENCE.allows(TIME, begin));
+    if answer.as_ref().is_err_and(|why| why == TOO_LONG) {
+        PATIENCE.lost(begin.elapsed(), Instant::now());
+    }
+    answer
 }
 
 fn with(script: &str, name: &str, texts: &[&str], time: Duration) -> Result<Value, String> {

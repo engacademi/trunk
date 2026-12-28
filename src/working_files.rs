@@ -54,10 +54,12 @@ const FEW: usize = 8;
 /// From this many written files on, looking for changes takes another way.
 const CROWD: usize = 64;
 
-/// What other programs leave beside their files. Nobody means to save these.
+/// What other programs and systems leave beside somebody's files. Nobody means to save these. Who does names the file:
+/// trunk add board.kicad_prl. From then on it is a file like all others.
 const SCRATCH: &[&str] = &[
     "*.kicad_prl",
-    "*-backups/",
+    // KiCad's own backups. Another folder with such a name can hold somebody's work.
+    "**/*-backups/*-????-??-??_??????.zip",
     "_autosave-*",
     "\\#auto_saved_files#",
     "~*.lck",
@@ -73,8 +75,38 @@ const SCRATCH: &[&str] = &[
     "~$*",
     ".~lock.*#",
     ".*.trunk-part",
+    ".DS_Store",
+    "Thumbs.db",
+    "desktop.ini",
 ];
 const BLOCK: [&str; 2] = ["# Trunk writes the lines from here", "# to here."];
+
+/// The beginning of Trunk's block in .git/info/exclude.
+fn scratch() -> String {
+    format!("{}\n{}\n", BLOCK[0], SCRATCH.join("\n"))
+}
+
+/// Whether a file is one of those.
+pub(crate) fn is_scratch(path: &Path) -> bool {
+    fn like(name: &[u8], pattern: &[u8]) -> bool {
+        match pattern.split_first() {
+            None => name.is_empty(),
+            Some((b'*', rest)) => (0..=name.len()).any(|n| like(&name[n..], rest)),
+            Some((sign, rest)) => name
+                .split_first()
+                .is_some_and(|(c, more)| (*sign == b'?' || sign == c) && like(more, rest)),
+        }
+    }
+    let part = |p: Option<&std::ffi::OsStr>| p.unwrap_or_default().to_string_lossy().into_owned();
+    let name = part(path.file_name());
+    let inside = format!("{}/{name}", part(path.parent().and_then(Path::file_name)));
+    SCRATCH
+        .iter()
+        .any(|pattern| match pattern.strip_prefix("**/") {
+            Some(pattern) => like(inside.as_bytes(), pattern.as_bytes()),
+            None => like(name.as_bytes(), pattern.trim_start_matches('\\').as_bytes()),
+        })
+}
 
 pub(crate) fn library() -> &'static Files {
     static FILES: OnceLock<Files> = OnceLock::new();
@@ -441,7 +473,17 @@ impl Project {
         self.exclude(ledger)
     }
 
-    /// Keep stock Git from offering the written files as new ones.
+    /// Whether what other programs leave is kept out of this project. Projects of Trunk 0.5 and older do not have it yet.
+    pub(crate) fn leaves_out_scratch(&self) -> bool {
+        let there = fs::read_to_string(self.repo.commondir().join("info/exclude"));
+        there.is_ok_and(|text| text.contains(&scratch()))
+    }
+
+    pub(crate) fn leave_out_scratch(&self) -> Result<()> {
+        self.exclude(&self.ledger())
+    }
+
+    /// Keep Trunk and stock Git from offering what other programs leave, and the written files as new ones.
     fn exclude(&self, ledger: &Ledger) -> Result<()> {
         let path = self.repo.commondir().join("info/exclude");
         let old = fs::read_to_string(&path).unwrap_or_default();
@@ -459,20 +501,18 @@ impl Project {
         let paths = files.map(|f| &f.path).chain(&ledger.kicad_projects);
         let lines: BTreeSet<String> = paths.map(|path| pattern(path)).collect();
         let mut text: String = kept.iter().map(|line| format!("{line}\n")).collect();
-        if !lines.is_empty() {
-            let scratch = SCRATCH.iter().map(|s| (*s).to_owned());
-            for line in [BLOCK[0].to_owned()]
-                .into_iter()
-                .chain(scratch)
-                .chain(lines)
-                .chain([BLOCK[1].to_owned()])
-            {
-                text.push_str(&format!("{line}\n"));
-            }
-        }
+        text.push_str(&scratch());
+        lines
+            .iter()
+            .for_each(|line| text.push_str(&format!("{line}\n")));
+        text.push_str(&format!("{}\n", BLOCK[1]));
         if text != old {
-            fs::create_dir_all(path.parent().expect("inside .git"))?;
-            fs::write(path, text)?;
+            let folder = path.parent().expect("inside .git");
+            fs::create_dir_all(folder)?;
+            // In one step: Git or another Trunk may read it at this moment.
+            let mut part = tempfile::NamedTempFile::new_in(folder)?;
+            part.write_all(text.as_bytes())?;
+            part.persist(&path).map_err(|e| e.error)?;
         }
         Ok(())
     }

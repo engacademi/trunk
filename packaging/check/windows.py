@@ -139,6 +139,13 @@ def installer(windows, screen, version, setup, testing, service, pictures):
     windows.run("cmd", "/c", rf"start /wait {program} /S /D=C:\Lab tools\Trunk")
     windows.wait()
     chosen = windows.unix(r"C:\Lab tools\Trunk")
+    # Somebody had a folder there already, and one inside it with the name that an update uses.
+    (chosen / "old").mkdir()
+    (chosen / "old/thesis.txt").write_text("not ours either")
+    (chosen / "old/trunk-12345.exe").write_bytes(b"left by an update")
+    windows.run("cmd", "/c", rf"start /wait {program} /S /D=C:\Lab tools\Trunk")
+    windows.wait()
+    assert [path.name for path in (chosen / "old").iterdir()] == ["thesis.txt"], list((chosen / "old").iterdir())
     assert windows.value(r"HKCU\Environment", "Path")[1].endswith(r";C:\Lab tools\Trunk")
     (chosen / "notes.txt").write_text("not ours")
     for name in ("trunk.exe", "trunk-gui.exe"):
@@ -146,8 +153,8 @@ def installer(windows, screen, version, setup, testing, service, pictures):
     workflow(windows, version, "trunk.exe", SERVICE=service.address)
     windows.run(r"C:\Lab tools\Trunk\uninstall-trunk.exe", "/S")
     windows.wait()
-    assert [path.name for path in chosen.iterdir()] == ["notes.txt"]
-    say("in another folder too, and what else is in that folder stays")
+    assert sorted(str(path.relative_to(chosen)) for path in chosen.rglob("*")) == ["notes.txt", "old", "old/thesis.txt"]
+    say("in another folder too, and what else is in that folder stays, also in one that is called old")
     windows.run("reg", "delete", r"HKCU\Environment", "/v", "Path", "/f")
     windows.run(setup, "/S")
     windows.run(home + r"\uninstall-trunk.exe", "/S")

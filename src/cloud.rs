@@ -611,7 +611,9 @@ impl Project {
         });
         let clipped = text.len() > limit;
         if !clipped && !crate::history::unless_like_a_drive(printed.map(|()| true), false)? {
-            text.extend_from_slice(b"The rest is not shown, because Windows cannot have a file with the next name.\n");
+            text.extend_from_slice(
+                b"The rest is not shown, because Windows cannot have a file with the next name.\n",
+            );
         }
         text.truncate(limit);
         Ok((String::from_utf8_lossy(&text).into_owned(), clipped))

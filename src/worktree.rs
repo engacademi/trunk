@@ -8,7 +8,7 @@ use crate::{
     project::{plain, subject, valid_branch, Project, HEADS},
     session::Session,
     task::{Stage, Task},
-    working_files::{in_the_way, left_out},
+    working_files::{in_the_way, is_scratch, left_out},
 };
 use git2::{
     build::CheckoutBuilder, AttrValue, CheckoutNotificationType, Commit, Delta, DiffOptions,
@@ -536,6 +536,21 @@ impl Project {
         files.retain(|f| f.is_within(paths));
         let designs = self.designs_at(paths);
         let mut index = self.repo.index()?;
+        // Nobody is offered what other programs leave. Whoever names such a file means it.
+        for path in paths {
+            let there = is_scratch(path) && self.root().join(path).is_file();
+            if there && index.get_path(path, 0).is_none() && !files.iter().any(|f| f.path == *path)
+            {
+                files.push(FileStatus {
+                    path: path.clone(),
+                    old_path: None,
+                    staged: None,
+                    unstaged: Some(Edit::Untracked),
+                    conflict: None,
+                    design: None,
+                });
+            }
+        }
         for path in paths {
             let tracked = path.as_os_str().is_empty()
                 || !designs.is_empty()
@@ -1040,7 +1055,8 @@ impl Project {
             // The lines of a card are no lines that somebody wrote.
             if let Some(grown) = self.grown_in(&delta) {
                 large.push(grown);
-            } else if let Some(patch) = unless_like_a_drive(Patch::from_diff(&diff, number), None)? {
+            } else if let Some(patch) = unless_like_a_drive(Patch::from_diff(&diff, number), None)?
+            {
                 let (_, added, removed) = patch.line_stats()?;
                 (insertions, deletions) = (insertions + added, deletions + removed);
             }

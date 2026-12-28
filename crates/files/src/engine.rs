@@ -3,7 +3,7 @@
 //! It is large, so it is fetched once, when a design needs it. Nothing of it runs before the SHA-256 of the download is
 //! the one that is written here. It works in an empty folder of its own, with nothing but the design it is given, and it
 //! is stopped when it takes too long.
-use crate::zip;
+use crate::{patience::PATIENCE, zip};
 use flate2::read::GzDecoder;
 use sha2::{Digest, Sha256};
 use std::{
@@ -344,11 +344,15 @@ impl Engine {
         let mut child = Killed(command.spawn().map_err(|why| {
             format!("cannot be converted, because the 3D engine does not start: {why}")
         })?);
-        let (until, mut pause) = (Instant::now() + self.time, Duration::from_millis(2));
+        let (begin, mut pause) = (Instant::now(), Duration::from_millis(2));
+        let time = PATIENCE.allows(self.time, begin);
         let status = loop {
             match child.0.try_wait().map_err(failed)? {
                 Some(status) => break status,
-                None if Instant::now() > until => return Err("takes too long to convert".into()),
+                None if begin.elapsed() > time => {
+                    PATIENCE.lost(time, Instant::now());
+                    return Err("takes too long to convert".into());
+                }
                 None => thread::sleep(pause),
             }
             pause = (pause * 2).min(Duration::from_millis(50));

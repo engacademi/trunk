@@ -26,6 +26,9 @@ mod history;
 mod home;
 #[path = "desktop/notice.rs"]
 mod notice;
+#[cfg(windows)]
+#[path = "desktop/on_windows.rs"]
+mod on_windows;
 #[path = "desktop/open.rs"]
 mod open;
 #[path = "desktop/pick.rs"]
@@ -64,7 +67,12 @@ fn main() -> eframe::Result<()> {
         "Trunk",
         window(&settings::Settings::load().window),
         Box::new(move |cc| {
-            let app = app::App::new(&cc.egui_ctx, folder);
+            #[cfg_attr(not(windows), allow(unused_mut))]
+            let mut app = app::App::new(&cc.egui_ctx, folder);
+            #[cfg(windows)]
+            {
+                app.frame = on_windows::Frame::new(cc);
+            }
             #[cfg(feature = "development-api")]
             if let Some(how) = std::env::var_os("TRUNK_DRIVEN") {
                 let watched = how == "watched";

@@ -39,6 +39,8 @@ pub struct App {
     newer: Option<trunk::update::Release>,
     /// A folder that is no project yet, while the person says whether it becomes one.
     beginning: Option<PathBuf>,
+    #[cfg(windows)]
+    pub frame: Option<super::on_windows::Frame>,
 }
 
 impl App {
@@ -64,6 +66,8 @@ impl App {
             update: Load::default(),
             newer: None,
             keeper,
+            #[cfg(windows)]
+            frame: None,
         };
         app.update
             .start(ctx, || trunk::update::news(&trunk::Task::quiet()));
@@ -534,6 +538,12 @@ impl App {
 }
 
 impl eframe::App for App {
+    #[cfg(windows)]
+    fn raw_input_hook(&mut self, _: &egui::Context, input: &mut egui::RawInput) {
+        if let Some(frame) = &mut self.frame {
+            frame.look(&input.events);
+        }
+    }
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         if self.session.poll(ctx) {
             self.signing_in = false;

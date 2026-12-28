@@ -76,6 +76,19 @@ impl Settings {
     }
 }
 
+/// Where a window begins and how long it is, in one direction, so that it fits between the edges of a screen. A few points
+/// beyond them are the frame, which Windows does not show.
+#[cfg(any(windows, test))]
+pub fn within(window: (i32, i32), screen: (i32, i32)) -> (i32, i32) {
+    const FRAME: i32 = 16;
+    let length = window.1 - window.0;
+    if window.0 >= screen.0 - FRAME && window.1 <= screen.1 + FRAME {
+        return (window.0, length);
+    }
+    let length = length.min(screen.1 - screen.0);
+    (window.0.clamp(screen.0, screen.1 - length), length)
+}
+
 pub fn is_copy(path: &Path) -> bool {
     path.join(".git").exists()
 }
@@ -123,6 +136,22 @@ impl Keeper {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_window_opens_where_somebody_can_see_it() {
+        let screen = (0, 1080);
+        for (window, there) in [
+            ((140, 940), (140, 800)),   // as it was closed
+            ((-8, 1088), (-8, 1096)),   // over the whole screen, with the frame that does not show
+            ((426, 1226), (280, 800)),  // partly below the screen
+            ((2500, 3300), (280, 800)), // on a screen that is gone
+            ((-1500, -700), (0, 800)),  // on one that was above
+            ((100, 1500), (0, 1080)),   // from a larger screen
+        ] {
+            assert_eq!(within(window, screen), there, "{window:?}");
+        }
+        assert_eq!(within((2000, 2800), (1920, 3840)), (2000, 800));
+    }
 
     #[test]
     fn a_reopened_copy_moves_to_the_front_once() {

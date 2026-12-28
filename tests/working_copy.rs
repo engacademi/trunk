@@ -469,3 +469,77 @@ fn a_name_with_a_backslash_comes_and_goes_with_its_branch() {
         ("1\n", "")
     );
 }
+
+#[test]
+fn what_other_programs_leave_is_not_offered() {
+    let p = Project::new();
+    let theirs = [
+        "~filter.kicad_pro.lck",
+        "filter.kicad_prl",
+        "power/fp-info-cache",
+        "filter-backups/filter-2026-12-28_100623.zip",
+        "~$Report.docx",
+        "power/.~lock.table.ods#",
+        "#auto_saved_files#",
+        "Thumbs.db",
+    ];
+    let own = [
+        "filter.kicad_sch",
+        "my-backups/first try.zip",
+        "my-backups/board.kicad_pcb",
+        "lock.txt",
+    ];
+    let offered = |p: &Project| -> Vec<String> {
+        let status: serde_json::Value = serde_json::from_str(&p.ok(&["status", "--json"])).unwrap();
+        let mut names: Vec<_> = status["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| f["path"].as_str().unwrap().to_owned())
+            .collect();
+        names.sort();
+        names
+    };
+    let sorted = |names: &[&str]| {
+        let mut names: Vec<_> = names.iter().map(|n| (*n).to_owned()).collect();
+        names.sort();
+        names
+    };
+    for name in theirs.iter().chain(&own) {
+        p.write(name, name);
+    }
+    // A new folder is one line.
+    let lines = ["filter.kicad_sch", "my-backups/", "lock.txt"];
+    assert_eq!(offered(&p), sorted(&lines));
+    // Stock Git sees it the same way.
+    let git = p.git(&["status", "--porcelain", "-uall"]);
+    assert_eq!(git.lines().count(), own.len(), "{git}");
+
+    // A project that an older Trunk made, with lines of its owner.
+    p.write(".git/info/exclude", "*.raw\n");
+    p.write("sweep.raw", "1");
+    assert_eq!(offered(&p), sorted(&lines));
+    let written = p.read(".git/info/exclude");
+    assert!(
+        written.starts_with("*.raw\n") && written.contains("~*.lck\n"),
+        "{written}"
+    );
+    offered(&p);
+    assert_eq!(p.read(".git/info/exclude"), written, "once is enough");
+
+    // The whole folder is what is offered.
+    p.ok(&["add", "."]);
+    let staged = p.git(&["diff", "--cached", "--name-only"]);
+    assert_eq!(staged.lines().count(), own.len(), "{staged}");
+
+    // Whoever names one means it, and then it is a file like all others.
+    p.ok(&["add", "filter.kicad_prl"]);
+    p.ok(&["commit", "-m", "everything"]);
+    let kept = p.git(&["ls-files"]);
+    assert!(
+        kept.contains("filter.kicad_prl") && !kept.contains("lck"),
+        "{kept}"
+    );
+    p.write("filter.kicad_prl", "changed");
+    assert_eq!(offered(&p), sorted(&["filter.kicad_prl"]));
+}

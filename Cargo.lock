@@ -1097,6 +1097,7 @@ dependencies = [
  "git2",
  "image",
  "keyring",
+ "raw-window-handle",
  "rfd",
  "rpassword",
  "rustix 1.1.6",
@@ -1113,6 +1114,7 @@ dependencies = [
  "ureq",
  "url",
  "webbrowser",
+ "windows-sys 0.61.2",
  "winresource",
  "zeroize",
 ]

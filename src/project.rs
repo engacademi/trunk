@@ -93,10 +93,24 @@ fn repository_around(dir: &Path) -> Option<&Path> {
         .find(|dir| dir.join(".git").symlink_metadata().is_ok())
 }
 
+/// libgit2 forgets every folder whose list has more than 4 KB, about 100 files, and unpacks it again for each file that is
+/// looked up in it. With 10,000 files in four folders a switch took 7.6 seconds, and Git needs 0.2.
+fn remember_folders() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        // SAFETY: both only set a number that libgit2 reads later. Nothing else of it runs before the first project is opened.
+        unsafe {
+            let _ = git2::opts::set_cache_object_limit(git2::ObjectType::Tree, 8 << 20);
+            let _ = git2::opts::set_cache_max_size(128 << 20);
+        }
+    });
+}
+
 impl Project {
     /// The nearest project around `path`. An enclosing project never takes precedence over an ordinary Git
     /// repository inside it.
     pub fn open(path: &Path) -> Result<Self> {
+        remember_folders();
         let dir = directory(path)?;
         let root =
             repository_around(&dir).ok_or_else(|| Error::new(Kind::NotFound, NOT_A_PROJECT))?;
@@ -139,7 +153,9 @@ impl Project {
             config.set_bool("core.longpaths", true)?;
         }
         config.set_i32(MARKER, 1)?;
-        Ok(Self::at(dir, repo))
+        let project = Self::at(dir, repo);
+        project.leave_out_scratch()?;
+        Ok(project)
     }
 
     fn at(root: PathBuf, repo: Repository) -> Self {
@@ -209,8 +225,12 @@ impl Project {
     /// For commands that only look: finish what others left if that is possible now, and never wait for it.
     pub(crate) fn tidy_if_free(&self) -> Result<()> {
         let cards_moved = !self.large_record().is_in_step(self);
-        if cards_moved || self.converts() || self.here("update.json").exists() {
+        let offers_scratch = !self.leaves_out_scratch();
+        if cards_moved || offers_scratch || self.converts() || self.here("update.json").exists() {
             if let Ok(_lock) = self.lock_if_free() {
+                if offers_scratch {
+                    self.leave_out_scratch()?;
+                }
                 self.finish_interrupted_update()?;
                 self.catch_up(&Task::quiet())?;
             }
@@ -642,5 +662,23 @@ mod tests {
     fn hostile_names_cannot_drive_a_terminal() {
         assert_eq!(plain("a\u{1b}[2Jb\r\n"), "a\u{fffd}[2Jb\u{fffd}\u{fffd}");
         assert_eq!(plain("größe 1.step"), "größe 1.step");
+    }
+
+    /// Without it, every file that is looked up in the folder costs as much as reading the whole folder.
+    #[test]
+    fn the_list_of_a_large_folder_is_kept() {
+        let folder = tempfile::tempdir().unwrap();
+        let repo = git2::Repository::init(folder.path()).unwrap();
+        super::remember_folders();
+        let blob = repo.blob(b"a footprint").unwrap();
+        let mut list = repo.treebuilder(None).unwrap();
+        for k in 0..2_000 {
+            list.insert(format!("part-{k:04}.kicad_mod"), blob, 0o100_644)
+                .unwrap();
+        }
+        repo.find_tree(list.write().unwrap()).unwrap();
+        // SAFETY: it only reads two numbers.
+        let (kept, most) = unsafe { git2::opts::get_cached_memory() }.unwrap();
+        assert!(kept >= 2_000 * 40 && most == 128 << 20, "{kept} of {most}");
     }
 }

@@ -15,6 +15,7 @@ mod json;
 mod kinds;
 mod model;
 mod names;
+mod patience;
 mod project;
 mod results;
 mod sandbox;

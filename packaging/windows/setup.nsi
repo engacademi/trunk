@@ -56,6 +56,12 @@ VIAddVersionKey ProductVersion "${VERSION}"
 ; Where the PATH is, together with SetShellVarContext: of one person, or of the computer
 Var PathRoot
 Var PathKey
+; Terminals that are opened from now on have the new PATH. Windows asks every window that is open, and each one that does not
+; answer costs up to two seconds, so this is done once, at the end.
+!macro TellWindows
+    SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=2000
+!macroend
+
 ; For ChangePath: a folder, and whether it stays in the PATH
 Var Entry
 Var Keep
@@ -128,8 +134,6 @@ Function ${UN}ChangePath
         System::Call 'advapi32::RegDeleteKeyValueW(p $PathRoot, w "$PathKey", w "Path")'
     ${EndIf}
     System::Free $3
-    ; Terminals that are opened from now on have it.
-    SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=2000
 FunctionEnd
 !macroend
 !insertmacro Both ""
@@ -167,6 +171,12 @@ Function .onInit
     ${EndIf}
 FunctionEnd
 
+; Only the programs that Trunk moved there. Somebody may have chosen a folder that had one called "old" already.
+!macro DropOld
+    Delete "$INSTDIR\old\trunk-*.exe"
+    RMDir "$INSTDIR\old"
+!macroend
+
 ; The new program takes the place of the old one in one step. Windows does not replace a program that is running, but
 ; lets it move: whoever has it open goes on with the old one until they close it.
 !macro Replace NAME
@@ -201,7 +211,7 @@ Section
     ${EndIf}
     File "${NOTICES}\LICENSES.txt"
     File "${NOTICES}\rust-library.html"
-    RMDir /r "$INSTDIR\old" ; what was still running at the last update
+    !insertmacro DropOld ; what was still running at the last update
     !insertmacro Replace trunk
     !insertmacro Replace trunk-gui
     WriteUninstaller "$INSTDIR\${UNINSTALLER}"
@@ -226,6 +236,7 @@ Section
     StrCpy $Entry $INSTDIR
     StrCpy $Keep 1
     Call ChangePath
+    !insertmacro TellWindows
     CreateShortcut "$SMPROGRAMS\Trunk.lnk" "$INSTDIR\trunk-gui.exe" "" "" "" "" "" "Push, pull and compare designs and simulation results"
 
     WriteRegStr SHCTX "${LISTED}" DisplayName "Trunk"
@@ -263,11 +274,11 @@ FunctionEnd
 
 Section un.Trunk
 again:
-    RMDir /r "$INSTDIR\old"
+    !insertmacro DropOld
     ClearErrors
     !insertmacro IsClosed trunk
     !insertmacro IsClosed trunk-gui
-    ${If} ${FileExists} "$INSTDIR\old\*.*"
+    ${If} ${FileExists} "$INSTDIR\old\trunk-*.exe"
         SetErrors
     ${EndIf}
     ${If} ${Errors}
@@ -287,12 +298,19 @@ again:
     StrCpy $Entry $INSTDIR
     StrCpy $Keep 0
     Call un.ChangePath
+    !insertmacro TellWindows
     DeleteRegKey SHCTX "${LISTED}"
     ; The 3D converter, about 190 MB, which Trunk gets again when somebody needs it
     SetShellVarContext current
     FindFirst $0 $1 "$LOCALAPPDATA\Eng Academi\Trunk\solidcraft-*"
     ${DoWhile} $1 != ""
-        RMDir /r "$LOCALAPPDATA\Eng Academi\Trunk\$1"
+        System::Call 'kernel32::GetFileAttributesW(w "$LOCALAPPDATA\Eng Academi\Trunk\$1") i .r2'
+        IntOp $2 $2 & 0x400
+        ${If} $2 = 0
+            RMDir /r "$LOCALAPPDATA\Eng Academi\Trunk\$1"
+        ${Else} ; a link to a folder on another drive. What is in there may be in use elsewhere
+            RMDir "$LOCALAPPDATA\Eng Academi\Trunk\$1"
+        ${EndIf}
         FindNext $0 $1
     ${Loop}
     FindClose $0
