@@ -261,6 +261,8 @@ fn files_that_windows_cannot_have_stay_in_the_project() {
         "back\\slash.txt",
         "end./x.txt",
         "C:x",
+        "C:\\plans.txt",
+        "\\\\server\\share\\x.txt",
         &long,
         &deep,
     ];
@@ -278,7 +280,7 @@ fn files_that_windows_cannot_have_stay_in_the_project() {
     let beside = world.at(world.folder.path());
     let words = on_windows(&beside, &["clone", "motor", "bo"]);
     assert!(
-        words.contains("not in this folder") && words.contains("a:b.csv"),
+        words.contains("not in this folder") && words.contains("C:\\plans.txt"),
         "{words}"
     );
     let bo = world.at(&beside.1.join("bo"));
@@ -323,6 +325,9 @@ fn files_that_windows_cannot_have_stay_in_the_project() {
     on_windows(&bo, &["pull", "--merge"]);
     assert_eq!(clean(), [".git", "amp.cir", "notes.txt"]);
     assert_eq!(bo.git(&["ls-files"]), "amp.cir\naux.txt\nnotes.txt\n");
+    // What such a revision changed can be looked at, too.
+    on_windows(&bo, &["show", "HEAD"]);
+    on_windows(&bo, &["diff", "HEAD~1", "HEAD"]);
     on_windows(&bo, &["restore", "--worktree", "--", "."]);
     on_windows(&bo, &["undo"]);
     clean();

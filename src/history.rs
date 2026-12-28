@@ -580,9 +580,9 @@ pub(crate) fn find_renames(diff: &mut Diff) -> Result<()> {
 
 /// On Windows, libgit2 does not look at the contents of a file whose name begins like a drive. Such a file is not in the folder,
 /// and must not keep anybody from the others.
-fn unless_like_a_drive<T>(looked: Result<T, git2::Error>, instead: T) -> Result<T> {
+pub(crate) fn unless_like_a_drive<T>(looked: Result<T, git2::Error>, instead: T) -> Result<T> {
     match looked {
-        Err(e) if e.message().contains("Unrecoverable internal error") => Ok(instead),
+        Err(e) if e.message().starts_with("unrecoverable internal error") => Ok(instead),
         looked => Ok(looked?),
     }
 }

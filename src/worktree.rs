@@ -2,7 +2,7 @@
 use crate::{
     error::{Error, Kind, Result},
     git,
-    history::find_renames,
+    history::{find_renames, unless_like_a_drive},
     large::Grown,
     place,
     project::{plain, subject, valid_branch, Project, HEADS},
@@ -1035,25 +1035,21 @@ impl Project {
             Some(&commit.tree()?),
             Some(DiffOptions::new().ignore_submodules(true)),
         )?;
-        let stats = diff.stats()?;
-        let (mut insertions, mut deletions) = (stats.insertions(), stats.deletions());
-        let mut large = Vec::new();
+        let (mut insertions, mut deletions, mut large) = (0, 0, Vec::new());
         for (number, delta) in diff.deltas().enumerate() {
-            let Some(grown) = self.grown_in(&delta) else {
-                continue;
-            };
-            large.push(grown);
             // The lines of a card are no lines that somebody wrote.
-            if let Some(patch) = Patch::from_diff(&diff, number)? {
+            if let Some(grown) = self.grown_in(&delta) {
+                large.push(grown);
+            } else if let Some(patch) = unless_like_a_drive(Patch::from_diff(&diff, number), None)? {
                 let (_, added, removed) = patch.line_stats()?;
-                (insertions, deletions) = (insertions - added, deletions - removed);
+                (insertions, deletions) = (insertions + added, deletions + removed);
             }
         }
         Ok(Committed {
             branch: self.current_branch()?,
             commit: commit.id().to_string(),
             subject: subject(commit),
-            files: stats.files_changed(),
+            files: diff.deltas().len(),
             insertions,
             deletions,
             nested: Vec::new(),

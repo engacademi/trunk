@@ -230,7 +230,8 @@ fn an_upload_goes_on_where_it_stopped() {
     let trace = noise(4, 100 * MIB);
     ada.write("trace.bin", &trace);
     ada.ok(&["commit", "-m", "Another one"]);
-    world.service.state().large.links_last = Some(2);
+    // A link is good for so many requests, whoever sends them. Other connections can use up two before its own is there.
+    world.service.state().large.links_last = Some(5);
     ada.ok(&["push"]);
     bo.ok(&["pull"]);
     assert!(same(&bo, "trace.bin", &trace));

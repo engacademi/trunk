@@ -2,6 +2,7 @@
 //!
 //!     cargo run -p trunk-files --example files -- write amp.easim.json out [circuit=cir]
 //!     cargo run -p trunk-files --example files -- back amp.easim.json out [circuit=cir] > next.easim.json
+//!     cargo run --release -p trunk-files --example files -- merge base.easim.json mine.easim.json theirs.easim.json > both.easim.json
 //!     cargo run -p trunk-files --example files -- engine ARCHIVE
 //!     cargo run --release -p trunk-files --example files -- time THREADS designs/*.json
 use std::{
@@ -27,6 +28,23 @@ fn main() -> Result<(), Box<dyn Error>> {
     let words: Vec<String> = env::args().skip(1).collect();
     let files = Files::new();
     match words.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        ["merge", base, mine, theirs] => {
+            let begin = Instant::now();
+            let joined =
+                files.merge(mine, &fs::read(base)?, &fs::read(mine)?, &fs::read(theirs)?)?;
+            eprintln!(
+                "{:.1} s, {}",
+                begin.elapsed().as_secs_f32(),
+                if joined.is_some() {
+                    "joined"
+                } else {
+                    "somebody has to choose"
+                }
+            );
+            if let Some(next) = joined {
+                std::io::Write::write_all(&mut std::io::stdout(), &next)?;
+            }
+        }
         ["write", master, folder, ..] => {
             let name = Path::new(master).file_name().ok_or("Name a design.")?;
             let written = files.write(

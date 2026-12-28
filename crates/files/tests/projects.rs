@@ -130,6 +130,31 @@ fn sheets_come_and_go_with_the_project() {
     );
 }
 
+/// The design after somebody replaced the words of one of its sheets in KiCad.
+fn edited(sheet: &str, was: &str, now: &str) -> Vec<u8> {
+    let text = text(&write(DESIGN), sheet);
+    let next = text.replace(was, now);
+    assert_ne!(next, text);
+    back(DESIGN, &[(sheet, Some(&next))]).unwrap().master
+}
+#[test]
+fn two_people_on_different_sheets_are_joined() {
+    let mine = edited(SHEET, "\"LM358\"", "\"LM258\"");
+    let theirs = edited(MAIN, "\"Left\"", "\"First\"");
+    let merge = |a: &[u8], b: &[u8]| files().merge(NAME, DESIGN, a, b).unwrap();
+    for both in [merge(&mine, &theirs), merge(&theirs, &mine)] {
+        let both = both.unwrap();
+        assert!(sealed(&both));
+        let (now, mine, theirs) = (write(&both), write(&mine), write(&theirs));
+        assert_eq!(names(&now).len(), 3);
+        assert_eq!(text(&now, SHEET), text(&mine, SHEET));
+        assert_eq!(text(&now, MAIN), text(&theirs, MAIN));
+    }
+    // Two values for one part: a person has to choose.
+    let other = edited(SHEET, "\"LM358\"", "\"LM2904\"");
+    assert_eq!(merge(&mine, &other), None);
+}
+
 #[test]
 fn what_cannot_be_read_stops_with_a_sentence() {
     for (now, said) in [
