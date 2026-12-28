@@ -1,0 +1,462 @@
+{
+  "format": "engacademi.easim",
+  "schemaVersion": 1,
+  "engine": {
+    "id": "ea.phasor.graph",
+    "version": "1.0.0"
+  },
+  "model": "Physical electrical nets solved by ngspice; explicit scalar source/probe adapters.",
+  "units": {
+    "voltage": "V_RMS",
+    "frequency": "Hz",
+    "resistance": "ohm",
+    "capacitance": "F",
+    "sourcePhase": "degrees"
+  },
+  "design": {
+    "schemaVersion": 1,
+    "id": "portable-design",
+    "title": "Full-wave rectifier with center-tap equivalent",
+    "nodes": [
+      {
+        "id": "V1",
+        "version": "1.0.0",
+        "position": {
+          "x": 100,
+          "y": 200
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "voltage-sine",
+          "reference": "V1",
+          "values": {
+            "value": "0",
+            "ac": "0",
+            "amplitude": "5",
+            "frequency": "50"
+          },
+          "rotation": 90,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "V2",
+        "version": "1.0.0",
+        "position": {
+          "x": 100,
+          "y": 440
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "voltage-sine",
+          "reference": "V2",
+          "values": {
+            "value": "0",
+            "ac": "0",
+            "amplitude": "5",
+            "frequency": "50"
+          },
+          "rotation": 270,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "D1",
+        "version": "1.0.0",
+        "position": {
+          "x": 440,
+          "y": 160
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "diode",
+          "reference": "D1",
+          "values": {},
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "D2",
+        "version": "1.0.0",
+        "position": {
+          "x": 440,
+          "y": 400
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "diode",
+          "reference": "D2",
+          "values": {},
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "R1",
+        "version": "1.0.0",
+        "position": {
+          "x": 840,
+          "y": 340
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "resistor",
+          "reference": "R1",
+          "values": {
+            "value": "1k"
+          },
+          "rotation": 90,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "C1",
+        "version": "1.0.0",
+        "position": {
+          "x": 1060,
+          "y": 340
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "capacitor",
+          "reference": "C1",
+          "values": {
+            "value": "100u",
+            "esr": "0"
+          },
+          "rotation": 90,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "OUT",
+        "version": "1.0.0",
+        "position": {
+          "x": 640,
+          "y": 160
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "junction",
+          "reference": "OUT",
+          "values": {},
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "JOIN",
+        "version": "1.0.0",
+        "position": {
+          "x": 640,
+          "y": 400
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "junction",
+          "reference": "JOIN",
+          "values": {},
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "LOAD",
+        "version": "1.0.0",
+        "position": {
+          "x": 840,
+          "y": 160
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "junction",
+          "reference": "LOAD",
+          "values": {},
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "CAP",
+        "version": "1.0.0",
+        "position": {
+          "x": 1060,
+          "y": 160
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "junction",
+          "reference": "CAP",
+          "values": {},
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "RET",
+        "version": "1.0.0",
+        "position": {
+          "x": 100,
+          "y": 620
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "junction",
+          "reference": "RET",
+          "values": {},
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "G1",
+        "version": "1.0.0",
+        "position": {
+          "x": 320,
+          "y": 620
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "ground",
+          "reference": "G1",
+          "values": {},
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "B1",
+        "version": "1.0.0",
+        "position": {
+          "x": 840,
+          "y": 620
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "junction",
+          "reference": "B1",
+          "values": {},
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "B2",
+        "version": "1.0.0",
+        "position": {
+          "x": 1060,
+          "y": 620
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "junction",
+          "reference": "B2",
+          "values": {},
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "VP1",
+        "version": "1.0.0",
+        "position": {
+          "x": 1260,
+          "y": 160
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "voltage-probe",
+          "reference": "VP1",
+          "values": {},
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "wire-1",
+        "from": "V1",
+        "output": "p",
+        "to": "D1",
+        "input": "a"
+      },
+      {
+        "id": "wire-2",
+        "from": "V2",
+        "output": "n",
+        "to": "D2",
+        "input": "a"
+      },
+      {
+        "id": "wire-3",
+        "from": "D1",
+        "output": "k",
+        "to": "OUT",
+        "input": "p"
+      },
+      {
+        "id": "wire-4",
+        "from": "D2",
+        "output": "k",
+        "to": "JOIN",
+        "input": "p"
+      },
+      {
+        "id": "wire-5",
+        "from": "JOIN",
+        "output": "p",
+        "to": "OUT",
+        "input": "p"
+      },
+      {
+        "id": "wire-6",
+        "from": "OUT",
+        "output": "p",
+        "to": "LOAD",
+        "input": "p"
+      },
+      {
+        "id": "wire-7",
+        "from": "LOAD",
+        "output": "p",
+        "to": "R1",
+        "input": "p"
+      },
+      {
+        "id": "wire-8",
+        "from": "LOAD",
+        "output": "p",
+        "to": "CAP",
+        "input": "p"
+      },
+      {
+        "id": "wire-9",
+        "from": "CAP",
+        "output": "p",
+        "to": "C1",
+        "input": "p"
+      },
+      {
+        "id": "wire-10",
+        "from": "CAP",
+        "output": "p",
+        "to": "VP1",
+        "input": "p"
+      },
+      {
+        "id": "wire-11",
+        "from": "R1",
+        "output": "n",
+        "to": "B1",
+        "input": "p"
+      },
+      {
+        "id": "wire-12",
+        "from": "C1",
+        "output": "n",
+        "to": "B2",
+        "input": "p"
+      },
+      {
+        "id": "wire-13",
+        "from": "B2",
+        "output": "p",
+        "to": "B1",
+        "input": "p"
+      },
+      {
+        "id": "wire-14",
+        "from": "B1",
+        "output": "p",
+        "to": "G1",
+        "input": "g"
+      },
+      {
+        "id": "wire-15",
+        "from": "V1",
+        "output": "n",
+        "to": "RET",
+        "input": "p"
+      },
+      {
+        "id": "wire-16",
+        "from": "V2",
+        "output": "p",
+        "to": "RET",
+        "input": "p"
+      },
+      {
+        "id": "wire-17",
+        "from": "RET",
+        "output": "p",
+        "to": "G1",
+        "input": "g"
+      },
+      {
+        "id": "wire-18",
+        "from": "VP1",
+        "output": "n",
+        "to": "G1",
+        "input": "g"
+      }
+    ]
+  },
+  "designSha256": "007f6c2bc2c49ef8dd03946b3dd104a4f18fb6b09a3ad7448e44af88290b6ab6",
+  "workspace": {
+    "branch": "main",
+    "lineage": "sample-rectifier-full-wave",
+    "analysis": {
+      "type": "tran",
+      "duration": 0.12,
+      "timeStep": 0.00005,
+      "temperature": 27
+    }
+  }
+}

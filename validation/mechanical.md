@@ -1,6 +1,6 @@
 # Mechanical mesh comparisons
 
-The Windows client reads both committed OBJ or STL revisions. Each changed measurement gets a selectable row under the side-by-side or overlay view. Selecting it frames the associated changed surface and highlights its outlines. Clicking the background restores the camera from before selection. [Flange](native-compare.png) · [Selected bore](native-overlay.png)
+The Windows client reads both committed OBJ or STL revisions. Each changed measurement gets a selectable row under the side-by-side or overlay view. Selecting it frames the associated changed surface and highlights its outlines. Clicking the background restores the camera from before selection. [Flange](desktop-model.png)
 
 The Eng Academi website matches native CAD checkpoint items, exposes body bounds and available volume, and groups changed STL facets for review. Trunk's OBJ reader preserves object/group names. STL supplies one triangle surface per file. Both desktop readers use mesh measurements in this comparison. [Website implementation](https://github.com/engacademi/engacademi_web/blob/e390874ef6c7e52fb87c7860b51f39c2a9bcdeec/_front/engacademy-fe/app/components/mechanical/cadReviewDiff.ts)
 

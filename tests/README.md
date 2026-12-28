@@ -1,9 +1,24 @@
-# Client workflow tests
+# Tests
 
-`projects.rs` exercises website discovery through the compiled CLI, including search, archive and cursor parameters, empty results, errors and expired accounts. The desktop tests cover obsolete search responses and account initials. On Windows, run `python validation/capture_projects.py` for a framebuffer test that opens the account’s website project through its existing linked checkout and signs out from the workspace. [My projects](../validation/native-projects.png) · [Workspace account menu](../validation/native-workspace-account.png)
+`cargo test --locked --all-features --workspace` runs everything. Git must be on PATH. No test needs a network, an account or a keyring: each runs the compiled command line in a home of its own.
 
-The reviewed merge test verifies both branch revisions, a rejected stale review and exact checkout of CSV files with mixed line endings. Additional controls exercise simultaneous writers and the environment of a simulator subprocess.
+| File | What it checks |
+| --- | --- |
+| `hostile.rs` | Projects that somebody prepared to do harm: names that lead elsewhere, links, words that steer a terminal. `TRUNK_NAMES=windows` gives a test build the names of Windows on any system |
+| `same_as_git.rs` | Random work done with Trunk and with stock Git ends in the same files, revisions, index and status. `TRUNK_SEED` and `TRUNK_CASES` choose the sequences |
+| `local_workflows.rs` | Work without an account: commits, branches, merges, shelves, exports, simulators |
+| `working_copy.rs` | Hooks, filters, a computer without Git, files in the way, and commands killed half way |
+| `working_files.rs` | Designs as the files of other programs: edited, saved again without a change, merged, moved by stock Git, killed half way, and shown in other types |
+| `engine.rs` | 3D models without their converter, with it, and when it comes later. `-- --ignored` downloads the real one |
+| `sync.rs` | Two copies of one project: lost answers, two people at once, busy and broken connections, killed clones, large pushes that go on |
+| `large.rs` | Files of 8 MiB and more: small changes that travel small, conflicts, branches without a network, files that stay in the cloud, stock Git beside it, lost and damaged contents. `-- --ignored` adds one of 5 GB and 2,000 at once |
+| `commands.rs` | Help, typing errors, completions, colour, `push` under a new name, `open` and `update --check`, and that every command in the documents exists |
+| `undo.rs` | `undo` and `revert`, with merges, hooks and designs |
+| `account.rs` | Signing in, renewal by many commands at once, signing out, and `trunk doctor` |
+| `library.rs` | The library as the desktop app uses it, with progress and cancellation |
+| `disk.rs` | A full disk and one that cannot be written. Linux, and only as an administrator |
+| `projects.rs` | Projects, branches and files on the website |
 
-Run `cargo test --locked --features development-api` from the Trunk crate with Git on PATH. The local workflow tests launch the compiled CLI in disposable projects, including folders with spaces. They cover binary storage, branches, two-parent conflict resolution, abort, scope checks and simulator argument handling. Each test uses local files and a project-local fixture identity.
+`support/service.rs` is a small Eng Academi in the test's own process. It follows the contract in the website's `docs/trunk/ARCHITECTURE.md`, lets stock Git check every pack, and fails in the ways a test orders. `support/boxes.rs` is its storage for large files, after `docs/trunk/LARGE_FILES.md`. `support/world.rs` has copies of one project that share through it.
 
-The account tests run the built CLI against a loopback HTTP service. They cover active-account verification, invalid credentials and signed-out filesystem protection. Windows also exercises password and bearer sign-in through separate processes using an isolated, temporary Credential Manager entry. On macOS or Linux, an unlocked OS keyring allows the same storage test to run with `cargo test --locked --features development-api --test account -- --include-ignored`. Production origin-policy tests run with `cargo test --locked --test account`.
+The desktop app has its own tests in `src/bin/desktop`. Those that need a window are ignored here and run from `validation/`.

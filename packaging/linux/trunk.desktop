@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Trunk
+GenericName=Version control for engineering designs
+Comment=Push, pull and compare designs and simulation results
+Exec=trunk-gui
+Icon=trunk
+Categories=Development;RevisionControl;
+Keywords=git;version;history;compare;kicad;spice;cad;simulation;
+StartupWMClass=trunk

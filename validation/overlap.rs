@@ -1,5 +1,5 @@
 use super::triangle;
-use eframe::egui::Color32;
+use egui::Color32;
 use std::{hint::black_box, time::Instant};
 
 #[test]

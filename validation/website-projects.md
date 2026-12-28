@@ -14,6 +14,3 @@ The account and workspace review replaced the compact refresh and external link 
 
 - `cargo test --locked --features development-api --test projects` covered remote search, expired membership, missing repositories, invalid identities, service throttling, two folder pages, multi-parent origins, filtered merged and closed branches and folder-scoped files.
 - The companion website's `tests/community/test_trunk_transport.py` passed all seven tests using the updated CLI against the local FastAPI service, including fresh managed checkouts, preservation of local edits, collision rejection and authenticated binary transfer.
-- `py -3.13 validation/capture_projects.py` drove the native controls from the signed-in list to a website branch, its scoped file, all project files, a local checkout and sign-out. An early harness clicked Open while navigation was still rendering. A later run exposed a viewport that hid the selected branch's file below the fold. Moving the repository indicator into the action bar and waiting for the visible destination fixed the workflow.
-
-[Sign in and sign up](native-welcome.png) · [Project list](native-projects.png) · [Active website branches](native-website-branches.png) · [Website project files](native-website-workspace.png)

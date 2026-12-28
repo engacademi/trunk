@@ -1,0 +1,9 @@
+#!/bin/sh
+# One file is both programs: opened alone or with a folder it is the app, with a command it is the command line, and
+# under the name trunk (ln -s Trunk.AppImage ~/.local/bin/trunk) it is always the command line.
+here=$(dirname "$(readlink -f "$0")")
+called=${ARGV0:-$0}
+if [ "${called##*/}" != trunk ] && { [ $# -eq 0 ] || [ -d "$1" ]; }; then
+    exec "$here/usr/bin/trunk-gui" "$@"
+fi
+exec "$here/usr/bin/trunk" "$@"

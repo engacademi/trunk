@@ -10,6 +10,4 @@ The native feature table reads stored design parameters. SolidCraft model regene
 
 The two committed example checkpoints were generated with the website's CAD packing functions and accepted by its independent checkpoint parser. The Rust tests compare the width parameter, the box height, the line length and the bore diameter across these exports. Additional fixtures cover inch units, an unsupported entity, corrupted drawing checksums and duplicate feature identities. The first fixture assertion counted dimension rows as entities. The final test verifies both stable entity identities and their geometric bounds.
 
-Run `cargo test --locked --all-features --bin trunk-gui cad::tests` and `py -3.13 validation/capture_windows.py --cad-only` on Windows. The captures open the shipped sample through the authenticated GUI, select its CAD checkpoint, click the bore diameter field and focus that entity in the drawing. An early test click exposed an overlapping row widget. Painting the columns inside a single named row control fixed selection and kept the comparison columns aligned.
-
-[Feature and dimension changes](native-cad-fields.png) · [Drawing comparison](native-cad-drawing.png)
+Run `cargo test --locked -p trunk-viewer cad::tests`.

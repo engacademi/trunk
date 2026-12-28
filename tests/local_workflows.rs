@@ -1,9 +1,9 @@
-#![cfg(feature = "development-api")]
+//! Everything here runs without an account and without a network.
 mod support;
 use std::{
     fs,
     path::{Path, PathBuf},
-    process::{Command, Output},
+    process::Output,
     sync::atomic::{AtomicU32, Ordering},
 };
 
@@ -15,7 +15,7 @@ fn first_merge_preserves_ignored_measurement_in_an_unborn_checkout() {
     source.write("measurement.raw", b"remote");
     ok(&source.0, &["commit", "-m", "shared result"]);
     let target = Project::initialized();
-    assert!(Command::new("git")
+    assert!(support::isolated("git")
         .current_dir(&target.0)
         .args(["fetch", "--no-tags"])
         .arg(&source.0)
@@ -64,12 +64,17 @@ impl Project {
 
 impl Drop for Project {
     fn drop(&mut self) {
-        fs::remove_dir_all(&self.0).unwrap();
+        // Git's files are read-only, which Windows can look past when it deletes them, and Wine cannot.
+        if let Err(e) = fs::remove_dir_all(&self.0) {
+            if !cfg!(windows) {
+                panic!("{e}");
+            }
+        }
     }
 }
 
 fn invoke(dir: &Path, args: &[&str]) -> Output {
-    support::cli()
+    support::offline()
         .arg("-C")
         .arg(dir)
         .args(args)
@@ -143,7 +148,7 @@ fn partial_commit_keeps_other_changes_and_handles_an_unborn_index() {
     let staged = ok(root, &["diff", "--staged"]);
     assert!(staged.contains("circuit.cir") && !staged.contains("run.csv"));
     ok(root, &["commit", "--staged", "-m", "Record the input only"]);
-    let list = Command::new("git")
+    let list = support::isolated("git")
         .args(["ls-tree", "--name-only", "HEAD"])
         .current_dir(root)
         .output()
@@ -172,8 +177,13 @@ fn reference_and_file_changes_preserve_binary_results() {
     ok(root, &["switch", "load-case/hot"]);
     p.write("stress.bin", &[0, 127, 2, 3]);
     p.write("load.toml", b"kN = 10\n");
-    assert!(fails(root, &["switch", "main"]).contains("local changes"));
+    // Both branches are at the same revision, so the edits come along.
+    ok(root, &["switch", "main"]);
+    ok(root, &["switch", "load-case/hot"]);
     ok(root, &["commit", "-m", "Hot load"]);
+    p.write("load.toml", b"kN = 11\n");
+    assert!(fails(root, &["switch", "main"]).contains("local changes"));
+    p.write("load.toml", b"kN = 10\n");
     let diff = ok(root, &["compare", "main", "load-case/hot"]);
     assert!(diff.contains("A\tload.toml"));
     assert!(diff.contains("M\tstress.bin"));
@@ -194,17 +204,21 @@ fn same_file_conflict_can_be_aborted_then_resolved_on_a_new_attempt() {
     let p = Project::initialized();
     let root = &p.0;
     p.write("design.cir", b"R1 in out 1k\n");
+    p.write("fan.cir", b"M1 in out 12\n");
     ok(root, &["commit", "-m", "R1 baseline"]);
     ok(root, &["branch", "thermal"]);
     p.write("design.cir", b"R1 in out 2k\n");
+    p.write("fan.cir", b"M1 in out 24\n");
     ok(root, &["commit", "-m", "Main resistor"]);
     ok(root, &["switch", "thermal"]);
     p.write("design.cir", b"R1 in out 3k\n");
+    fs::remove_file(root.join("fan.cir")).unwrap();
     ok(root, &["commit", "-m", "Thermal resistor"]);
     ok(root, &["switch", "main"]);
     assert!(fails(root, &["merge", "thermal"]).contains("merge --abort"));
-    assert!(fails(root, &["commit", "-m", "Premature"]).contains("resolution"));
+    assert!(fails(root, &["commit", "-m", "Premature"]).contains("Finish the merge first"));
     ok(root, &["merge", "--abort"]);
+    assert_eq!(ok(root, &["status"]).trim(), "On main");
     assert_eq!(
         fs::read_to_string(root.join("design.cir")).unwrap().trim(),
         "R1 in out 2k"
@@ -214,10 +228,10 @@ fn same_file_conflict_can_be_aborted_then_resolved_on_a_new_attempt() {
     p.write("design.cir", b"R1 in out 2500\n");
     fails(root, &["resolve", "--", "."]);
     fails(root, &["resolve", "--", "../design.cir"]);
-    ok(root, &["resolve", "--", "design.cir"]);
+    ok(root, &["resolve", "--", "design.cir", "fan.cir"]);
     ok(root, &["merge", "--continue"]);
     assert!(ok(root, &["status"]).lines().count() == 1);
-    let parents = Command::new("git")
+    let parents = support::isolated("git")
         .current_dir(root)
         .args(["show", "-s", "--format=%P"])
         .output()
@@ -234,7 +248,7 @@ fn same_file_conflict_can_be_aborted_then_resolved_on_a_new_attempt() {
 fn local_scope_and_dirty_edits_are_preserved() {
     let p = Project::directory();
     let root = &p.0;
-    let git = Command::new("git")
+    let git = support::isolated("git")
         .current_dir(root)
         .args(["init", "--initial-branch=main"])
         .output()
@@ -247,7 +261,7 @@ fn local_scope_and_dirty_edits_are_preserved() {
     fs::create_dir(&nested).unwrap();
     fails(&nested, &["init"]);
     assert!(!nested.join(".git").exists());
-    let status = Command::new("git")
+    let status = support::isolated("git")
         .current_dir(root)
         .args(["status", "--porcelain"])
         .output()
@@ -289,7 +303,7 @@ fn reviewed_merge_requires_both_current_ids_and_preserves_line_endings() {
     p.write("sweep.csv", original);
     ok(root, &["commit", "-m", "Baseline"]);
     let head = || {
-        let out = Command::new("git")
+        let out = support::isolated("git")
             .current_dir(root)
             .args(["rev-parse", "HEAD"])
             .output()
@@ -338,7 +352,9 @@ fn concurrent_trunk_writes_fail_cleanly_and_can_be_retried() {
         .open(p.0.join(".git/trunk-operation.lock"))
         .unwrap();
     lock.try_lock().unwrap();
-    assert!(fails(&p.0, &["commit", "-m", "Busy"]).contains("Retry"));
+    let busy = invoke(&p.0, &["commit", "-m", "Busy"]);
+    assert_eq!(busy.status.code(), Some(5));
+    assert!(String::from_utf8_lossy(&busy.stderr).contains("Try again when it finishes"));
     assert!(ok(&p.0, &["status"]).contains("source.sv"));
     drop(lock);
     ok(&p.0, &["commit", "-m", "Saved"]);
@@ -372,7 +388,7 @@ fn remote_only_source_can_be_reviewed_merged_and_checked_out() {
     p.write("plate.geo", b"width=40;\n");
     ok(root, &["commit", "-m", "Baseline"]);
     let git = |args: &[&str]| {
-        let out = Command::new("git")
+        let out = support::isolated("git")
             .current_dir(root)
             .args(args)
             .output()

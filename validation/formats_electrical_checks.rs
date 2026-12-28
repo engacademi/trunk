@@ -102,7 +102,7 @@ fn pinned_site_specimens() {
     use std::{fs, path::PathBuf};
     let dir = std::env::var_os("TRUNK_WEBSITE_SOURCE")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../source"));
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../source"));
     let cases = [
         (
             "_front/engacademy-fe/tests/fixtures/pcbjam-rlc.kicad_pcb",

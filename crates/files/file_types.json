@@ -1,0 +1,191 @@
+[
+ {
+  "id": "circuit",
+  "label": "Circuits",
+  "types": [
+   {
+    "id": "kicad_sch",
+    "label": "KiCad schematic",
+    "ending": ".kicad_sch",
+    "back": "merged",
+    "hint": "Opens in KiCad and runs in its simulator."
+   },
+   {
+    "id": "cir",
+    "label": "SPICE netlist",
+    "ending": ".cir",
+    "back": "merged",
+    "hint": "Runs in ngspice and LTspice. Has no drawing."
+   },
+   {
+    "id": "light",
+    "label": "Eng Academi file",
+    "ending": ".easim.json",
+    "back": "exact",
+    "hint": "The file the website saves."
+   }
+  ]
+ },
+ {
+  "id": "board",
+  "label": "Circuit boards",
+  "types": [
+   {
+    "id": "kicad",
+    "label": "KiCad project",
+    "ending": ".kicad_pcb",
+    "back": "exact",
+    "hint": "The board with its project and design rules."
+   },
+   {
+    "id": "light",
+    "label": "Eng Academi file",
+    "ending": ".eapcb.json",
+    "back": "exact",
+    "hint": "The file the website saves."
+   }
+  ]
+ },
+ {
+  "id": "drawing",
+  "label": "2D drawings",
+  "types": [
+   {
+    "id": "saved",
+    "label": "As it was saved",
+    "ending": ".dxf or .dwg",
+    "back": "exact",
+    "hint": "The drawing exactly as it was saved."
+   },
+   {
+    "id": "light",
+    "label": "Eng Academi file",
+    "ending": ".eacad.json",
+    "back": "exact",
+    "hint": "The file the website saves."
+   }
+  ]
+ },
+ {
+  "id": "model",
+  "label": "3D models",
+  "types": [
+   {
+    "id": "step",
+    "label": "STEP",
+    "ending": ".step",
+    "back": "replaces",
+    "hint": "Opens in almost every 3D CAD program. An edited file replaces the model's editable steps."
+   },
+   {
+    "id": "sc",
+    "label": "Editable 3D model",
+    "ending": ".sc",
+    "back": "exact",
+    "hint": "Keeps every editable step."
+   },
+   {
+    "id": "stl",
+    "label": "STL",
+    "ending": ".stl",
+    "back": "copy",
+    "hint": "For 3D printing."
+   },
+   {
+    "id": "3mf",
+    "label": "3MF",
+    "ending": ".3mf",
+    "back": "copy",
+    "hint": "For 3D printing, with units and parts."
+   },
+   {
+    "id": "obj",
+    "label": "OBJ",
+    "ending": ".obj",
+    "back": "copy",
+    "hint": "For rendering programs."
+   },
+   {
+    "id": "glb",
+    "label": "glTF",
+    "ending": ".glb",
+    "back": "copy",
+    "hint": "For viewers and presentations."
+   },
+   {
+    "id": "light",
+    "label": "Eng Academi file",
+    "ending": ".eacad.json",
+    "back": "exact",
+    "hint": "The file the website saves."
+   }
+  ]
+ },
+ {
+  "id": "code",
+  "label": "HDL, firmware and imported projects",
+  "types": [
+   {
+    "id": "files",
+    "label": "Source files",
+    "ending": "",
+    "back": "exact",
+    "hint": "The source files, in a folder when there are several."
+   },
+   {
+    "id": "light",
+    "label": "Eng Academi file",
+    "ending": ".easim.json",
+    "back": "exact",
+    "hint": "The file the website saves."
+   }
+  ]
+ },
+ {
+  "id": "results",
+  "label": "Waveforms, sweeps and tables",
+  "types": [
+   {
+    "id": "csv",
+    "label": "CSV",
+    "ending": ".csv",
+    "back": "copy",
+    "hint": "Opens in Excel, MATLAB and Python."
+   },
+   {
+    "id": "vcd",
+    "label": "VCD",
+    "ending": ".vcd",
+    "back": "copy",
+    "hint": "Digital waveforms for GTKWave. Other results stay CSV."
+   },
+   {
+    "id": "light",
+    "label": "Eng Academi file",
+    "ending": ".json",
+    "back": "exact",
+    "hint": "The file the website saves."
+   }
+  ]
+ },
+ {
+  "id": "study",
+  "label": "Mechanical studies",
+  "types": [
+   {
+    "id": "csv",
+    "label": "CSV",
+    "ending": ".csv",
+    "back": "copy",
+    "hint": "The results as tables. Set studies up on the website."
+   },
+   {
+    "id": "light",
+    "label": "Eng Academi file",
+    "ending": ".studies.json",
+    "back": "exact",
+    "hint": "The file the website saves."
+   }
+  ]
+ }
+]

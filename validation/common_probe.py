@@ -126,7 +126,7 @@ def main():
                 archive=subprocess.check_output(["git","archive","--format=zip",BASE,*paths],cwd=ROOT)
                 with zipfile.ZipFile(io.BytesIO(archive)) as z:z.extractall(src)
             else:
-                for name in paths:
+                for name in [*paths,"crates"]:
                     path=ROOT/name
                     if path.is_dir():shutil.copytree(path,src/name,ignore=shutil.ignore_patterns("__pycache__","*.png") if name=="validation" else None)
                     else:shutil.copyfile(path,src/name)

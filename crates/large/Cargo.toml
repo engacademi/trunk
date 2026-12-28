@@ -1,0 +1,22 @@
+[package]
+name = "trunk-large"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Files of several gigabytes as a card in Git and compressed pieces in boxes"
+
+[features]
+# Count where the time goes, for measurements.
+times = ["rustix/time"]
+
+[dependencies]
+ring = "0.17"
+serde = { version = "1", features = ["derive"] }
+tempfile = "3"
+zstd = { version = "0.14", default-features = false }
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", default-features = false, features = ["std", "fs"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }

@@ -1,0 +1,16 @@
+[package]
+name = "trunk-viewer"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Shows engineering files and what changed between two revisions of one"
+
+[dependencies]
+base64 = "0.23"
+csv = "1.4"
+earcut = "0.4"
+egui = { version = "0.31.1", default-features = false }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "pnm", "gif", "bmp"] }
+serde_json = "1"
+sha2 = "0.10"
+similar = { version = "2", default-features = false, features = ["text"] }

@@ -10,9 +10,7 @@ The frozen trace reader produced the expected coordinate sequence and row count 
 
 In five alternating release-profile trials, reading and constructing the successful 1,024-row chart took 27, 22, 22, 25 and 37 microseconds with the baseline. Constructing the complete sheet and its chart took 139, 125, 127, 132 and 126 microseconds. Each trial used 150 iterations. A final rerun after checking truncated cells and omitted rows yielded 31/146, 22/124, 21/126, 37/129 and 28/126 µs (baseline/candidate). Both yielded the final point (1023, 3069). These figures measure processing after the blob is available. Disk reads and painting are outside the timing.
 
-The initial Windows capture exposed a clipped chart title and row count. The viewer now sizes each region using the actual control positions. In the final captures the branch bar, controls, plot labels, row counts and merge footer are visible. [Paired sheets](native-csv-sheets.png) · [Default plot](native-csv-chart.png)
-
-Run `cargo test --locked --release --features desktop,development-api --bin trunk-gui sheets:: -- --include-ignored --nocapture` to reproduce the value, timing and control checks. On Windows run `python validation/capture_windows.py --csv-only` for native screenshot checks.
+Run `cargo test --locked --release -p trunk-viewer sheets:: -- --include-ignored --nocapture` to reproduce the value, timing and control checks.
 
 ## Working limits
 

@@ -4,7 +4,7 @@ The production x64 package passed CRC and SHA-256 checks. Both extracted and ins
 
 ## Functional controls
 
-- Release-profile Rust tests passed on Windows, including native and CLI commands, merge recovery, shelf/restore, release tags, export, repository verification and project discovery. Production-origin checks passed. Windows native account, comparison, staged commit and history scenarios used an isolated credential and disposable projects. [Project menu](native-workspace-account.png) · [Comparison and merge](interfaces.md) · [Changes and history](../src/bin/desktop/README.md)
+- Release-profile Rust tests passed on Windows, including native and CLI commands, merge recovery, shelf/restore, release tags, export, repository verification and project discovery. Production-origin checks passed. Windows native account, comparison, staged commit and history scenarios used an isolated credential and disposable projects.
 - Seven cross-repository integration cases passed using the real website routes, SQLite, authenticated loopback requests, the compiled client and temporary Git projects. Discovery excluded private projects for a second user. Opening then reopening a project preserved local uncommitted work. The suite verified branch bytes independently.
 - Both packaged EASIM designs passed the website's own native file importer, which read C1 at 1 µF and 2.2 µF. Both OBJ files passed the paired directed-edge check in the fixture generator. [Input data](../examples/compare/README.md)
 - The exported browser mockups exercised all 75 links in five shared workspaces, account gating, project search, camera motion, linked focus and overlay. The standalone app and offline examples have separate data sources. [Flow inventory](../design/USER_FLOWS.md)

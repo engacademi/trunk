@@ -4,7 +4,9 @@
 
 [Trunk 0.5 simulation file coverage and verification](formats.md)
 
-[Trunk 0.4 desktop review, Windows captures and qualification](ui-review-0.4.md)
+Large files: [time and memory of each step](large_files.py), [the largest project there and back, killed on the way](there_and_back.py), and [the same on the real hosting](trial/README.md)
+
+[The desktop app, used from sign-in to offline in a real window](../src/bin/desktop/README.md)
 
 Website baseline `b86174e928be160562605947bf471421bb610b26`. Runtime baseline is unmodified Git for Windows 2.42.0.windows.2 on this host. Source study uses the supplied installer’s upstream series, Git v2.56.1. These are distinct revisions. Record the tested Rust client version, Git version and platform with the results.
 
@@ -29,6 +31,6 @@ The delivered-build comparison used five distinct 4 MiB result files with 4 KiB 
 
 The 1,000× speed target failed on this workload. The Rust command performs project discovery, locking and conflict checks before invoking Git's existing snapshot operations. These measurements include process startup. They do not measure network latency, solver execution, peak memory, CPU or storage after repacking. No Git storage, graph, diff, transport or merge algorithm was replaced or promoted for speed.
 
-Reproduce with `python validation/compare.py PATH_TO_RELEASE_TRUNK NEW_RESULTS.json`. The harness refuses to overwrite prior results. For independent functional checks, see [simulators](simulators.md), [project transport](transport.md), [interface tests](interfaces.md) and [Linux verification](linux.md).
+Reproduce with `python validation/compare.py PATH_TO_RELEASE_TRUNK NEW_RESULTS.json`. The harness refuses to overwrite prior results. For independent functional checks, see [simulators](simulators.md), [project transport](transport.md), [the walk through the app](../tests/app.rs) and [Linux verification](linux.md).
 
 The first Windows archive assembly encountered a dependency notice timestamp predating ZIP's date range. Packaging now clamps archive timestamps; archive CRCs and executable bytes are checked after assembly. An early native preview test also encountered a Windows child console termination. Git now starts without creating a separate console window and the native test harness uses the console subsystem. The unchanged preview regression passed on rerun.

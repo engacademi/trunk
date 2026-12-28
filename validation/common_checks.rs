@@ -105,18 +105,22 @@ fn reads_media_values_and_rejects_truncation() {
 fn every_listed_pattern_has_a_desktop_review_route() {
     let mut reviewed = std::collections::BTreeSet::new();
     let mut missing = Vec::new();
-    for entry in trunk::formats::catalog() {
-        if !reviewed.insert(entry.pattern) {
+    let catalog = include_str!("../research/website-formats.tsv")
+        .lines()
+        .filter(|line| !line.starts_with('#') && !line.starts_with("space\t"))
+        .filter_map(|line| line.split('\t').nth(1));
+    for pattern in catalog {
+        if !reviewed.insert(pattern) {
             continue;
         }
-        let file = if matches!(entry.pattern, ".env" | ".gitignore") {
-            entry.pattern.to_owned()
-        } else if entry.pattern == ".env.*" {
+        let file = if matches!(pattern, ".env" | ".gitignore") {
+            pattern.to_owned()
+        } else if pattern == ".env.*" {
             ".env.test".into()
-        } else if entry.pattern.starts_with('.') {
-            format!("design{}", entry.pattern.replace("<number>", "31"))
+        } else if pattern.starts_with('.') {
+            format!("design{}", pattern.replace("<number>", "31"))
         } else {
-            entry.pattern.to_owned()
+            pattern.to_owned()
         };
         let fixture: &[u8] = if file.ends_with(".stp") || file.ends_with(".step") {
             b"ISO-10303-21;\nDATA;\n#1=CARTESIAN_POINT('',(0.,0.,0.));\nENDSEC;\nEND-ISO-10303-21;"
@@ -129,7 +133,7 @@ fn every_listed_pattern_has_a_desktop_review_route() {
             || super::super::preview::raster_format(&file)
             || super::super::formats::inspect(&file, fixture).is_some();
         if !known {
-            missing.push(entry.pattern);
+            missing.push(pattern);
         }
     }
     assert!(reviewed.len() >= 100);

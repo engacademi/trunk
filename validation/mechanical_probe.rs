@@ -14,6 +14,6 @@ fn main() {
     let pair = scene::Pair::new([0, 1].map(|i| scene::parse("part.obj", &inputs[i]).unwrap()));
     println!("{} us", start.elapsed().as_micros());
     for d in pair.deltas {
-        println!("{} | {}", d.label, d.detail);
+        println!("{} | {}", d.label, d.detail());
     }
 }

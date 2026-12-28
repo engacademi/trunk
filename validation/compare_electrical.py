@@ -8,7 +8,8 @@ import tempfile
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = Path("src/bin/desktop")
+SOURCE = Path("crates/viewer/src")
+BASE_SOURCE = Path("src/bin/desktop")
 BASE = "a7fc414"
 EXPECTED = {
     "Position  (1010, 310) → (960, 320)", "Mirrored  false → true",
@@ -41,9 +42,8 @@ def run():
             directory.mkdir()
             modules = ["schematic", "scene"]
             for filename in ["schematic.rs", "scene.rs"] + ([] if name == "baseline" else ["electrical.rs", "circuit-fields.tsv", "metrology.rs"]):
-                relative = SOURCE / filename
-                data = (subprocess.check_output(["git", "show", BASE + ":" + relative.as_posix()], cwd=ROOT)
-                        if name == "baseline" else (ROOT / relative).read_bytes())
+                data = (subprocess.check_output(["git", "show", BASE + ":" + (BASE_SOURCE / filename).as_posix()], cwd=ROOT)
+                        if name == "baseline" else (ROOT / SOURCE / filename).read_bytes())
                 (directory / filename).write_bytes(data)
             if name == "candidate":
                 modules.append("electrical")

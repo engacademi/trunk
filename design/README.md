@@ -4,7 +4,7 @@
 
 [Your projects](flows/index.html#open) opens the signed-in project list. Select a project or open a folder from the bottom-left account menu. [Compare 3D models](flows/index.html#geometry) and [compare circuit diagrams](flows/index.html#schematic) use interactive objects from saved revisions. Select a difference to focus both canvases, then switch between side-by-side and overlaid outlines.
 
-Five reusable workspaces cover the [75 user flows](USER_FLOWS.md). Each intent stays accessible through its original link and the action menu. The inventory identifies the available CLI or desktop operation and remaining proposals. The desktop mockup uses local specimen records. [Windows desktop notes](desktop/README.md) · [Reproduce and validate the mockups](flows/README.md)
+Five reusable workspaces cover [what people do with Trunk](USER_FLOWS.md). That list says what works today, with its command, and what is planned. The desktop mockup uses local specimen records. [Windows desktop notes](desktop/README.md) · [Reproduce and validate the mockups](flows/README.md)
 
 [Website comparison](mockup.html) connects the circuit canvas, results view and merge review for an RC filter specimen. Branch reversal swaps both diagrams and the result values. [Website schematic](design.png) · [Saved result](results.png) · [Merge confirmation](merge.png)
 
@@ -37,7 +37,7 @@ To reproduce the supplied PNGs in Chromium, set a 1320 × 820 viewport at device
 
 ## Relationship to the desktop client
 
-The running Rust GUI uses the checked-out local branch as its merge target. It lists changed files and renders revision-specific text, PNG/JPEG previews or binary metadata. To merge into main locally, first switch the checkout to main. The proposed website view illustrates choosing a project merge target independently of the branch attached to a future desktop connection. The desktop plots two-column numeric CSV traces side by side, using shared linear ranges when the axis headers match. The schematic renderer, log-frequency overlay and web-to-desktop sync controls in the proposal extend those capabilities. Compare the desktop [preview reader](../src/bin/desktop/preview.rs) with the [existing native simulator review](https://github.com/engacademi/engacademi_web/blob/b86174e928be160562605947bf471421bb610b26/docs/simulation/version-control-workflow.md).
+The running Rust GUI uses the checked-out local branch as its merge target. It lists changed files and renders revision-specific text, PNG/JPEG previews or binary metadata. To merge into main locally, first switch the checkout to main. The proposed website view illustrates choosing a project merge target independently of the branch attached to a future desktop connection. The desktop plots two-column numeric CSV traces side by side, using shared linear ranges when the axis headers match. The schematic renderer, log-frequency overlay and web-to-desktop sync controls in the proposal extend those capabilities. Compare the desktop [preview reader](../crates/viewer/src/preview.rs) with the [existing native simulator review](https://github.com/engacademi/engacademi_web/blob/b86174e928be160562605947bf471421bb610b26/docs/simulation/version-control-workflow.md).
 
 ## Eng Academi visual system
 

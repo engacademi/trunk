@@ -44,6 +44,7 @@ fn open_checks_membership_before_showing_a_website_only_project() {
             .env("LOCALAPPDATA", data.path())
             .env("HOME", data.path())
             .env("XDG_DATA_HOME", data.path())
+            .env("TRUNK_WAIT", "1")
             .args(["project", "open", slug])
             .output()
             .unwrap()
@@ -60,12 +61,14 @@ fn open_checks_membership_before_showing_a_website_only_project() {
             && detail.contains("https://www.engacademi.org/community/projects/mech/workspace")
     );
     for (slug, expected) in [
-        ("forbidden", "access"),
-        ("private", "access"),
-        ("missing", "membership"),
-        ("retry", "HTTP 429"),
-        ("expired", "expired"),
-        ("mixed", "identity"),
+        ("forbidden", "does not have access to this project"),
+        ("missing", "you are not a member of it"),
+        ("retry", "Too many requests"),
+        (
+            "expired",
+            "Your session has ended. Sign in again with trunk auth login.",
+        ),
+        ("mixed", "answered about another project"),
     ] {
         let result = run(slug);
         assert!(!result.status.success() && result.stdout.is_empty());
