@@ -1,8 +1,11 @@
 * text=auto eol=lf
 *.png binary
+*.webp binary
+*.bmp binary
 *.ico binary
 *.ttf binary
-*.zip binary
 # Keep the site's original SVG and upstream font notice verbatim.
 assets/brand/mark.svg whitespace=-blank-at-eol
 assets/brand/Podkova-OFL.txt whitespace=-blank-at-eol
+# Built from the website, see crates/files/README.md.
+crates/files/src/circuit.js -diff linguist-generated=true

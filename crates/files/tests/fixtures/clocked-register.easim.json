@@ -1,0 +1,140 @@
+{
+  "format": "engacademi.easim",
+  "schemaVersion": 1,
+  "engine": {
+    "id": "ea.phasor.graph",
+    "version": "1.0.0"
+  },
+  "model": "Ideal buffered phasor signal flow; no loading between stages.",
+  "units": {
+    "voltage": "V_RMS",
+    "frequency": "Hz",
+    "resistance": "ohm",
+    "capacitance": "F",
+    "sourcePhase": "degrees"
+  },
+  "design": {
+    "schemaVersion": 1,
+    "id": "portable-design",
+    "title": "Clocked register test",
+    "nodes": [],
+    "edges": [],
+    "digital": {
+      "sourceFiles": [
+        {
+          "path": "logic_circuit.sv",
+          "text": "module logic_circuit (\n    D,\n    CLK,\n    EN,\n    RESET,\n    Q\n);\n\n// Named component ports and nets. Unwired clocks use explicit pulse ports.\n\n    input wire [7:0] D; // D\n    input wire CLK; // CLK\n    input wire EN; // EN\n    input wire RESET; // RESET\n    output wire [7:0] Q; // Q\n\n    wire [7:0] net_D; // D\n\n    assign net_D = D;\n\n    wire net_CLK; // CLK\n\n    assign net_CLK = CLK;\n\n    wire net_EN; // EN\n\n    assign net_EN = EN;\n\n    wire net_RESET; // RESET\n\n    assign net_RESET = RESET;\n\n    reg [7:0] net_REGISTER; // REGISTER\n\n    initial net_REGISTER = 8'd0;\n\n    wire [7:0] net_Q; // Q\n\n    assign Q = net_Q;\n\n    always @(posedge net_CLK or posedge net_RESET) if (net_RESET) net_REGISTER <= 8'd0; else if (net_EN) net_REGISTER <= net_D;\n\n    assign net_Q = net_REGISTER;\nendmodule\n"
+        },
+        {
+          "path": "generated_stimulus.sv",
+          "text": "`timescale 1ns/1ps\n// Visible generated stimulus. Native capture ends at the recorded run duration.\nmodule generated_tb;\n\n    reg [7:0] D;\n    reg CLK;\n    reg EN;\n    reg RESET;\n\n    wire [7:0] Q;\n\n    logic_circuit dut (\n        .D(D),\n        .CLK(CLK),\n        .EN(EN),\n        .RESET(RESET),\n        .Q(Q)\n    );\n\n    initial CLK=0;\n\n    always #5 CLK=~CLK;\n\n    initial begin RESET=1; #12; RESET=0; end\n    initial begin\n        D=8'b00000000;\n        EN=1'b0;\n        #0; D = 8'b10100101;\n        #0; EN = 1'b1;\n    end\nendmodule\n"
+        }
+      ],
+      "circuit": {
+        "nodes": [
+          {
+            "id": "D",
+            "kind": "INPUT",
+            "width": 8,
+            "value": 165,
+            "x": 20,
+            "y": 20
+          },
+          {
+            "id": "CLK",
+            "kind": "INPUT",
+            "width": 1,
+            "value": 0,
+            "x": 20,
+            "y": 160
+          },
+          {
+            "id": "EN",
+            "kind": "INPUT",
+            "width": 1,
+            "value": 1,
+            "x": 20,
+            "y": 300
+          },
+          {
+            "id": "RESET",
+            "kind": "INPUT",
+            "width": 1,
+            "value": 0,
+            "x": 20,
+            "y": 440
+          },
+          {
+            "id": "REGISTER",
+            "kind": "REGISTER",
+            "width": 8,
+            "value": 0,
+            "x": 280,
+            "y": 120
+          },
+          {
+            "id": "Q",
+            "kind": "OUTPUT",
+            "width": 8,
+            "value": 0,
+            "x": 520,
+            "y": 120
+          }
+        ],
+        "wires": [
+          {
+            "from": "D",
+            "to": "REGISTER",
+            "port": 0
+          },
+          {
+            "from": "CLK",
+            "to": "REGISTER",
+            "port": 1
+          },
+          {
+            "from": "EN",
+            "to": "REGISTER",
+            "port": 2
+          },
+          {
+            "from": "RESET",
+            "to": "REGISTER",
+            "port": 3
+          },
+          {
+            "from": "REGISTER",
+            "to": "Q",
+            "port": 0
+          }
+        ]
+      },
+      "runtime": {
+        "REGISTER": {
+          "q": 0,
+          "clock": 0,
+          "words": [
+            "X",
+            "X",
+            "X",
+            "X",
+            "X",
+            "X",
+            "X",
+            "X",
+            "X",
+            "X",
+            "X",
+            "X",
+            "X",
+            "X",
+            "X",
+            "X"
+          ]
+        }
+      },
+      "routes": {}
+    }
+  },
+  "designSha256": "619a17ecbdc440cac7a7d4018b4f8be7201321be17119984257cee710e0ec874"
+}

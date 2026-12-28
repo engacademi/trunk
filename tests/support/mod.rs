@@ -1,16 +1,64 @@
-//! Loopback HTTP account service for subprocess-level CLI tests.
+//! The compiled client in an environment of its own, and a loopback account service.
+#![allow(dead_code)]
+#[cfg(feature = "development-api")]
+pub mod boxes;
+#[cfg(feature = "development-api")]
+pub mod service;
+#[cfg(feature = "development-api")]
+pub mod world;
 use std::{
     io::{BufRead, BufReader, Read, Write},
     net::{TcpListener, TcpStream},
+    path::Path,
     process::Command,
     sync::OnceLock,
     thread,
     time::Duration,
 };
 
+/// Neither the developer's Git settings nor their account may change what a test sees.
+pub fn isolated(program: &str) -> Command {
+    static HOME: OnceLock<tempfile::TempDir> = OnceLock::new();
+    let home = HOME.get_or_init(|| tempfile::tempdir().unwrap()).path();
+    let mut cmd = Command::new(program);
+    for (key, _) in std::env::vars_os() {
+        let name = key.to_string_lossy().to_ascii_uppercase();
+        if name.starts_with("GIT_") || name.starts_with("TRUNK_") || name.starts_with("XDG_") {
+            cmd.env_remove(key);
+        }
+    }
+    cmd.env("HOME", home)
+        .env("USERPROFILE", home)
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("LANG", "C.UTF-8");
+    cmd
+}
+
+/// A computer without an account and without a network: every request would fail.
+pub fn offline() -> Command {
+    offline_as(env!("CARGO_BIN_EXE_trunk"))
+}
+
+/// The same for another program, which runs Trunk.
+pub fn offline_as(program: &str) -> Command {
+    let mut cmd = isolated(program);
+    cmd.env("HTTPS_PROXY", "http://127.0.0.1:9")
+        .env("NO_PROXY", "");
+    cmd
+}
+
+/// Stock Git, for setting a scene and for checking what Trunk did.
+pub fn git(dir: &Path, args: &[&str]) -> std::process::Output {
+    isolated("git")
+        .current_dir(dir)
+        .args(args)
+        .output()
+        .unwrap()
+}
+
 pub const TOKEN: &str = "fixture-bearer";
 pub fn cli() -> Command {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_trunk"));
+    let mut cmd = isolated(env!("CARGO_BIN_EXE_trunk"));
     cmd.env("TRUNK_TOKEN", TOKEN).env("TRUNK_API_URL", api());
     cmd
 }
@@ -112,10 +160,9 @@ fn handle(mut conn: TcpStream) {
                 "200 OK",
                 r#"{"slug":"mech","role":"editor","title":"Mounting flange","summary":"Machined adapter","lifecycle":"active","archived":false}"#,
             ),
-            "/community/projects/forbidden/workspace"
-            | "/community/projects/private/trunk/branches" => ("403 Forbidden", "{}"),
+            "/community/projects/forbidden/workspace" => ("403 Forbidden", "{}"),
             "/community/projects/expired/workspace" => ("401 Unauthorized", "{}"),
-            "/community/projects/retry/trunk/branches" => ("429 Too Many Requests", "{}"),
+            "/community/projects/retry/workspace" => ("429 Too Many Requests", "{}"),
             "/community/projects/mixed/workspace" => (
                 "200 OK",
                 r#"{"slug":"other","role":"editor","title":"Other","summary":"","lifecycle":"draft","archived":false}"#,

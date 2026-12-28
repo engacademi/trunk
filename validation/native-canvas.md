@@ -6,7 +6,7 @@ Baseline `9da9ef0` had static PNG review. During development the first interacti
 
 Before running the comparison, the acceptance condition was zero incorrect interior pixels for both triangle orders across two planar controls and three crossing-surface variations. Choose 96 × 96 pixels, sample each pixel at its center, compare against an independently evaluated analytic pair of depth planes, and omit only pixels outside the triangles and analytically tied pixels. Primary metric is misclassified pixels per completed frame. Record elapsed wall time for draws separately from correctness, include 20 frames per case and retain first outcomes and retries. The check measures software rendering of two triangles without host window, GPU upload or network access.
 
-Run `cargo test --release --locked --features desktop --bin trunk-gui -- overlap_comparison --nocapture`. The ordinary test suite also verifies per-vertex projection, depth, orbit/pan/zoom inputs, both STL encodings, and object identity across added, removed and edited objects.
+Run `cargo test --release --locked -p trunk-viewer -- overlap_comparison --nocapture`. The ordinary test suite also verifies per-vertex projection, depth, orbit/pan/zoom inputs, both STL encodings, and object identity across added, removed and edited objects.
 
 ## Results on Windows x64
 
@@ -16,6 +16,6 @@ For cases returning correct images, the sorted rule’s median batch time per fr
 
 ## Data and rendering controls
 
-The packaged sample opens seven named OBJ groups from each commit and identifies the changed bore. The circuit sample reads C1 as 1u and 2.2u from the saved website documents. Gesture tests replay real egui pointer events to orbit the mesh, pan both types of design and zoom on a wheel event. A Windows framebuffer test opens the sample, toggles Overlay and focuses the difference by clicking its row, then independently verifies a reviewed merge with Git. [Geometry](native-compare.png) · [Bore overlay](native-overlay.png) · [Circuit view](native-circuits.png) · [Selected capacitor](native-schematic.png)
+The packaged sample opens seven named OBJ groups from each commit and identifies the changed bore. The circuit sample reads C1 as 1u and 2.2u from the saved website documents. Gesture tests replay real egui pointer events to orbit the mesh, pan both types of design and zoom on a wheel event. [The walk through the app](../tests/app.rs) opens both kinds from two real revisions and takes a picture of each. [Geometry](desktop-model.png) · [Circuit](desktop-circuit.png)
 
 Each revision reader limits a blob to 8 MiB, a mesh to 32,000 triangles and a circuit to 2,048 nodes and wires. The viewport caches rasterized depth-tested surfaces by camera transform. Each color and depth array is at most 780 × 530 pixels (1,653,600 bytes each). A projected triangle bounding-box calculation reduces sampling resolution as needed to keep the per-viewport candidate-pixel budget below six million, including rounding and thin triangles. Outlines and circuit symbols are drawn in screen space. Tests cover the cap for 32,000 coincident large triangles and 32,000 subpixel slivers. Backend Git operations use the same storage and merge implementation as before.

@@ -54,9 +54,9 @@ fn independent_electrical_differences_and_focus() {
     assert_eq!(
         p.deltas
             .iter()
-            .map(|d| (d.id.as_str(), d.detail.as_str()))
+            .map(|d| (d.id.clone(), d.detail()))
             .collect::<Vec<_>>(),
-        expected
+        expected.map(|(id, detail)| (id.to_owned(), detail.to_owned()))
     );
     let mut view = Canvas::new(p);
     for (i, (id, _)) in expected.iter().enumerate() {
@@ -65,7 +65,7 @@ fn independent_electrical_differences_and_focus() {
         assert!(view.pair.scenes.iter().all(|s| s.objects.contains_key(*id)));
         let d = &view.pair.deltas[i];
         assert!(d.bounds.span().is_finite());
-        assert!(d.properties[0].starts_with("Target  ") && d.properties[1].starts_with("Source  "));
+        assert!(d.values.is_some());
         view.leave_focus();
         assert_eq!(view.selected, None);
     }
@@ -86,14 +86,10 @@ fn device_specific_units_waypoints_and_pin_metadata() {
     c["params"]["definition"]["pins"][0]["port"] = json!("n");
     b["design"]["edges"][0]["points"] = json!([{"x":10,"y":60}]);
     let p = pair(&a, &b);
-    let details = p
-        .deltas
-        .iter()
-        .map(|d| d.detail.as_str())
-        .collect::<Vec<_>>();
-    assert!(details.contains(&"Device  capacitor → resistor"));
-    assert!(details.contains(&"Resistance  1 µF → 2 MΩ"));
-    assert!(details.contains(&"Pin tap · port  p → n"));
+    let details = p.deltas.iter().map(|d| d.detail()).collect::<Vec<_>>();
+    assert!(details.contains(&"Device  capacitor → resistor".into()));
+    assert!(details.contains(&"Resistance  1 µF → 2 MΩ".into()));
+    assert!(details.contains(&"Pin tap · port  p → n".into()));
     assert!(details
         .iter()
         .any(|s| s.starts_with("Waypoints  ") && s.contains("60") && s.contains("20")));
@@ -117,17 +113,17 @@ fn digital_explicit_ids_and_unidentified_wires() {
     };
     let p = pair(&design(0, true), &design(1, true));
     assert_eq!(p.deltas.len(), 1);
-    assert_eq!(p.deltas[0].detail, "Destination pin  gate[0] → gate[1]");
+    assert_eq!(p.deltas[0].detail(), "Destination pin  gate[0] → gate[1]");
     let p = pair(&design(0, false), &design(1, false));
     assert_eq!(p.deltas.len(), 2);
     assert!(p
         .deltas
         .iter()
-        .any(|d| d.detail == "Removed" && d.properties[1].ends_with("gate[0]")));
+        .any(|d| d.what == "Removed" && d.properties[1].ends_with("gate[0]")));
     assert!(p
         .deltas
         .iter()
-        .any(|d| d.detail == "Added" && d.properties[1].ends_with("gate[1]")));
+        .any(|d| d.what == "Added" && d.properties[1].ends_with("gate[1]")));
 }
 
 #[test]
@@ -139,5 +135,6 @@ fn long_property_shows_the_changed_fragment() {
     b["design"]["nodes"][0]["params"]["definition"]["comment"] = json!(format!("{shared}right"));
     let result = pair(&a, &b);
     assert_eq!(result.deltas.len(), 1);
-    assert!(result.deltas[0].detail.contains("left") && result.deltas[0].detail.contains("right"));
+    let detail = result.deltas[0].detail();
+    assert!(detail.contains("left") && detail.contains("right"));
 }

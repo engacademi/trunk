@@ -1,30 +1,34 @@
-//! Account-scoped discovery and working copies for the website's My projects list.
+//! The projects of the signed-in account, as the website lists them, and this account's own working copies of them.
 use crate::{
-    account, local,
-    remote::{self, SessionCredential},
+    api::{Answer, Api},
+    cli::Reply,
+    error::{Error, Kind, Result},
+    session::{data_folder, Session},
+    sync::{self, address, valid_slug},
+    task::Task,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+use serde_json::json;
 use std::{
-    env,
     ffi::OsString,
     fs,
     path::{Path, PathBuf},
 };
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Project {
     pub title: String,
     pub slug: String,
     pub role: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct Page {
     pub items: Vec<Project>,
     pub next_cursor: Option<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct Workspace {
     #[serde(flatten)]
     pub project: Project,
@@ -33,6 +37,7 @@ pub struct Workspace {
     pub archived: bool,
 }
 
+#[derive(Debug)]
 pub enum OpenProject {
     Local(PathBuf),
     Website(Workspace),
@@ -42,7 +47,7 @@ pub enum OpenProject {
 mod branches;
 pub use branches::{simulation_branches, SimulationBranch};
 
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct WebsiteFile {
     pub id: u64,
     #[serde(default)]
@@ -171,75 +176,82 @@ impl WebsiteFile {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct FilePage {
     pub items: Vec<WebsiteFile>,
     pub next_cursor: Option<u64>,
 }
 
+/// Ask a project's own address for something. `missing` says what a 404 means here.
+fn ask(session: &Session, url: &url::Url, missing: &str, task: &Task) -> Result<Answer> {
+    let answer = Api::new(session, task).get(url, &[])?;
+    match answer.status {
+        200 => Ok(answer),
+        401 => Err(Error::new(
+            Kind::SignIn,
+            "Your session has ended. Sign in again with trunk auth login.",
+        )),
+        403 => Err(Error::new(
+            Kind::Forbidden,
+            "Your account does not have access to this project.",
+        )),
+        404 => Err(Error::new(Kind::NotFound, missing)),
+        _ => Err(answer.error()),
+    }
+}
+
 pub fn files(
-    session: &SessionCredential,
+    session: &Session,
     slug: &str,
     folder: Option<u64>,
     before: Option<u64>,
-) -> Result<FilePage, String> {
-    let repo = remote::endpoint(session.base().as_str(), slug)?;
-    let mut url = repo.join("files").map_err(|e| e.to_string())?;
-    if let Some(folder) = folder {
-        url.query_pairs_mut()
-            .append_pair("folder", &folder.to_string());
+    task: &Task,
+) -> Result<FilePage> {
+    let mut url = address(session.base(), slug)?
+        .join("files")
+        .map_err(|e| e.to_string())?;
+    for (name, value) in [("folder", folder), ("before", before)] {
+        if let Some(value) = value {
+            url.query_pairs_mut().append_pair(name, &value.to_string());
+        }
     }
-    if let Some(cursor) = before {
-        url.query_pairs_mut()
-            .append_pair("before", &cursor.to_string());
-    }
-    let mut response = project_response(session, &url)?;
-    match response.status().as_u16() {
-        200 => (),
-        404 | 503 => return Err("Website files are unavailable for this project.".into()),
-        status => return Err(format!("Could not load website files (HTTP {status}).")),
-    }
-    let body = response
-        .body_mut()
-        .with_config()
-        .limit(1024 * 1024)
-        .read_to_vec()
-        .map_err(|_| "Could not read website files.")?;
-    let page: FilePage =
-        serde_json::from_slice(&body).map_err(|_| "Unrecognized website file list.")?;
-    if page.items.len() > 25
+    let page: FilePage = ask(
+        session,
+        &url,
+        "This project has no files that your account can see.",
+        task,
+    )?
+    .json()?;
+    let damaged = page.items.len() > 25
         || page
             .items
             .iter()
             .any(|f| f.id == 0 || f.name.is_empty() || f.name.chars().any(char::is_control))
         || page
             .next_cursor
-            .is_some_and(|next| next == 0 || before.is_some_and(|current| next >= current))
-    {
-        return Err("Invalid website file page.".into());
+            .is_some_and(|next| next == 0 || before.is_some_and(|current| next >= current));
+    if damaged {
+        return Err("Eng Academi's list of files could not be read.".into());
     }
     Ok(page)
 }
 
+/// Where people see their projects and make new ones.
+pub const PROJECTS_PAGE: &str = "https://www.engacademi.org/community/projects";
+
 pub fn workspace_url(slug: &str) -> Option<String> {
-    remote::valid_slug(slug)
-        .then(|| format!("https://www.engacademi.org/community/projects/{slug}/workspace"))
+    valid_slug(slug).then(|| format!("{PROJECTS_PAGE}/{slug}/workspace"))
 }
 
-/// The website validates the bearer and active membership on each page.
 pub fn page(
-    session: &SessionCredential,
+    session: &Session,
     query: &str,
     archived: bool,
     cursor: Option<&str>,
-) -> Result<Page, String> {
-    if !session.is_valid() {
-        return Err("Sign in to Eng Academi again.".into());
-    }
+    task: &Task,
+) -> Result<Page> {
     if query.chars().count() > 120 || cursor.is_some_and(|c| c.len() > 1000) {
-        return Err(
-            "Search up to 120 characters and use the cursor supplied by the website.".into(),
-        );
+        return Err(Error::usage("Search for up to 120 characters."));
     }
     let mut url = session
         .base()
@@ -254,292 +266,176 @@ pub fn page(
     if let Some(cursor) = cursor {
         url.query_pairs_mut().append_pair("cursor", cursor);
     }
-    let mut resp = account::agent(session.base())
-        .get(url.as_str())
-        .header("Authorization", format!("Bearer {}", session.token()))
-        .call()
-        .map_err(|_| {
-            "Could not reach your website projects. Check the connection and retry.".to_owned()
-        })?;
-    match resp.status().as_u16() {
-        200 => (),
-        401 => {
-            session.invalidate();
-            return Err("Your Eng Academi session expired.".into());
-        }
-        403 => return Err("Your account does not have access to the project list.".into()),
-        503 => return Err("Website projects are temporarily unavailable.".into()),
-        code => return Err(format!("Could not load website projects (HTTP {code}).")),
-    }
-    let bytes = resp
-        .body_mut()
-        .with_config()
-        .limit(8 * 1024 * 1024)
-        .read_to_vec()
-        .map_err(|_| "Could not read the website project list.".to_owned())?;
-    let mut page: Page = serde_json::from_slice(&bytes)
-        .map_err(|_| "Unrecognized website project list.".to_owned())?;
+    let mut page: Page = ask(
+        session,
+        &url,
+        "Eng Academi has no project list for this account.",
+        task,
+    )?
+    .json()?;
     for item in &mut page.items {
         item.title.retain(|c| !c.is_control());
         if item.title.trim().is_empty() {
             item.title.clone_from(&item.slug);
         }
     }
-    if page
+    let damaged = page
         .items
         .iter()
-        .any(|p| !remote::valid_slug(&p.slug) || p.role.chars().any(char::is_control))
+        .any(|p| !valid_slug(&p.slug) || p.role.chars().any(char::is_control))
         || page.next_cursor.as_deref().is_some_and(|next| {
             next.len() > 1000
+                || next.is_empty()
                 || !next.bytes().all(|c| c.is_ascii_graphic())
                 || Some(next) == cursor
-                || next.is_empty()
-        })
-    {
-        return Err("Invalid website project row or cursor.".into());
-    }
-    if !session.is_valid() {
-        return Err("Sign in to Eng Academi again.".into());
+        });
+    if damaged {
+        return Err("Eng Academi's list of projects could not be read.".into());
     }
     Ok(page)
 }
 
-pub(crate) fn command(args: &[OsString], session: &SessionCredential) -> Result<String, String> {
-    if let [verb, slug] = args {
-        if verb == "branches" {
-            let branches =
-                simulation_branches(session, slug.to_str().ok_or("Invalid project slug.")?)?;
-            if branches.is_empty() {
-                return Ok("No active simulation branches.\n".into());
-            }
+const USAGE: &str = "Usage: trunk project list [--search TEXT] [--archived] [--cursor CURSOR] | trunk project open PROJECT | trunk project branches PROJECT | trunk project files PROJECT [--folder ID] [--before CURSOR]";
+
+pub(crate) fn command(args: &[OsString], session: &Session, task: &Task) -> Result<Reply> {
+    let words = args
+        .iter()
+        .map(|a| crate::cli::unicode(a))
+        .collect::<Result<Vec<_>>>()?;
+    let usage = || Error::usage(USAGE);
+    match words.as_slice() {
+        ["branches", slug] => {
+            let branches = simulation_branches(session, slug, task)?;
             let mut rows = String::from("Branch\tSources\tCreator\tFolder\n");
-            for branch in branches {
-                rows.push_str(&format!(
-                    "{}\t{}\t{}\t{}\n",
-                    branch.name,
-                    branch.parents.join(", "),
-                    branch.creator.as_deref().unwrap_or(""),
-                    branch.folder
-                ));
+            for b in &branches {
+                rows.push_str(&format!("{}\t{}\t{}\t{}\n", b.name, b.parents.join(", "), b.creator.as_deref().unwrap_or(""), b.folder));
             }
-            return Ok(rows);
-        }
-    }
-    if args.first().is_some_and(|cmd| cmd == "files") {
-        const USAGE: &str = "Usage: trunk project files SLUG [--folder ID] [--before CURSOR]";
-        let slug = args.get(1).and_then(|s| s.to_str()).ok_or(USAGE)?;
-        let mut folder = None;
-        let mut cursor = None;
-        let mut flags = args[2..].iter();
-        while let Some(flag) = flags.next() {
-            let value = flags
-                .next()
-                .and_then(|s| s.to_str())
-                .and_then(|s| s.parse::<u64>().ok())
-                .filter(|n| *n > 0)
-                .ok_or(USAGE)?;
-            match flag.to_str() {
-                Some("--folder") if folder.is_none() => folder = Some(value),
-                Some("--before") if cursor.is_none() => cursor = Some(value),
-                _ => return Err(USAGE.into()),
+            if branches.is_empty() {
+                rows = "No active simulation branches.\n".into();
             }
+            Ok(Reply::new(rows, &json!({ "branches": branches })))
         }
-        let files = files(session, slug, folder, cursor)?;
-        let mut rows = String::new();
-        for file in files.items {
-            rows.push_str(&format!(
-                "{}\tv{}\t{} B\n",
-                file.name, file.version, file.size
-            ));
+        ["files", slug, flags @ ..] => {
+            let (mut folder, mut before) = (None, None);
+            for pair in flags.chunks(2) {
+                let number = pair.get(1).and_then(|n| n.parse::<u64>().ok()).filter(|n| *n > 0).ok_or_else(usage)?;
+                match pair[0] {
+                    "--folder" if folder.is_none() => folder = Some(number),
+                    "--before" if before.is_none() => before = Some(number),
+                    _ => return Err(usage()),
+                }
+            }
+            let page = files(session, slug, folder, before, task)?;
+            let mut rows: String = page.items.iter().map(|f| format!("{}\tv{}\t{} B\n", f.name, f.version, f.size)).collect();
+            if rows.is_empty() {
+                rows.push_str("No files in this project.\n");
+            }
+            if let Some(next) = page.next_cursor {
+                rows.push_str(&format!("Next cursor: {next}\n"));
+            }
+            Ok(Reply::new(rows, &page))
         }
-        if rows.is_empty() {
-            rows.push_str("No files in this project.\n");
+        ["open", slug] => Ok(match open(session, slug, task)? {
+            OpenProject::Local(path) => Reply::new(format!("{}\n", path.display()), &json!({ "path": path.to_string_lossy() })),
+            OpenProject::Website(space) => Reply::new(
+                format!(
+                    "{} ({})\nWebsite workspace: {}\nThis project cannot be copied to a computer right now.\n",
+                    space.project.title,
+                    space.project.role,
+                    workspace_url(&space.project.slug).unwrap_or_default()
+                ),
+                &space,
+            ),
+        }),
+        ["list", flags @ ..] => {
+            let (mut query, mut cursor, mut archived) = ("", None, false);
+            let mut flags = flags.iter();
+            while let Some(flag) = flags.next() {
+                match *flag {
+                    "--search" => query = flags.next().ok_or_else(usage)?,
+                    "--archived" => archived = true,
+                    "--cursor" => cursor = Some(*flags.next().ok_or_else(usage)?),
+                    _ => return Err(usage()),
+                }
+            }
+            let page = page(session, query, archived, cursor, task)?;
+            let mut rows: String = page.items.iter().map(|p| format!("{}\t{}\t{}\n", p.slug, p.role, p.title)).collect();
+            if rows.is_empty() {
+                rows.push_str("No matching projects.\n");
+            }
+            if let Some(next) = &page.next_cursor {
+                rows.push_str(&format!("Next cursor: {next}\n"));
+            }
+            Ok(Reply::new(rows, &page))
         }
-        if let Some(next) = files.next_cursor {
-            rows.push_str(&format!("Next cursor: {next}\n"));
-        }
-        return Ok(rows);
-    }
-    if let [cmd, slug] = args {
-        if cmd == "open" {
-            return match open_verified(session, slug.to_str().ok_or("Invalid project slug.")?)? {
-                OpenProject::Local(path) => Ok(format!("{}\n", path.display())),
-                OpenProject::Website(space) => Ok(format!(
-                    "{} ({})\nWebsite workspace: {}\nRepository sync is unavailable for this project.\n",
-                    space.project.title, space.project.role,
-                    workspace_url(&space.project.slug).ok_or("Invalid workspace slug.")?
-                )),
-            };
-        }
-    }
-    const USAGE: &str = "Usage: trunk project list [--search TEXT] [--archived] [--cursor CURSOR] | trunk project open SLUG | trunk project branches SLUG | trunk project files SLUG [--folder ID] [--before CURSOR]";
-    if args.first().is_none_or(|s| s != "list") {
-        return Err(USAGE.into());
-    }
-    let mut flags = args[1..].iter();
-    let mut query = "";
-    let mut cursor = None;
-    let mut archived = false;
-    while let Some(flag) = flags.next() {
-        match flag.to_str() {
-            Some("--search") => query = flags.next().and_then(|a| a.to_str()).ok_or(USAGE)?,
-            Some("--archived") => archived = true,
-            Some("--cursor") => cursor = Some(flags.next().and_then(|a| a.to_str()).ok_or(USAGE)?),
-            _ => return Err(USAGE.into()),
-        }
-    }
-    let page = page(session, query, archived, cursor)?;
-    let mut output = String::new();
-    for item in page.items {
-        output.push_str(&format!("{}\t{}\t{}\n", item.slug, item.role, item.title));
-    }
-    if output.is_empty() {
-        output.push_str("No matching projects.\n");
-    }
-    if let Some(next) = page.next_cursor {
-        output.push_str(&format!("Next cursor: {next}\n"));
-    }
-    Ok(output)
-}
-
-fn data_dir() -> Option<PathBuf> {
-    #[cfg(target_os = "windows")]
-    {
-        env::var_os("LOCALAPPDATA").map(PathBuf::from)
-    }
-    #[cfg(target_os = "macos")]
-    {
-        env::var_os("HOME").map(|h| PathBuf::from(h).join("Library/Application Support"))
-    }
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    {
-        env::var_os("XDG_DATA_HOME")
-            .map(PathBuf::from)
-            .filter(|p| p.is_absolute())
-            .or_else(|| env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
+        _ => Err(usage()),
     }
 }
 
-/// Existing folders must be initialized at exactly this root and linked to the same project.
-fn verify_copy(path: &Path, url: &url::Url) -> Result<(), String> {
-    let root = local::project_root(path).ok();
-    if root.as_deref().and_then(|p| p.canonicalize().ok())
-        != Some(path.canonicalize().map_err(|e| e.to_string())?)
-        || remote::linked_url(path)?.as_ref() != Some(url)
-    {
-        return Err(format!("Another folder occupies {}. Open it separately or move it before opening this project.",path.display()));
+/// An existing folder must be a copy of the same project, with its own root there.
+fn verify_copy(path: &Path, url: &url::Url) -> Result<()> {
+    let copy = crate::Project::open(path).ok();
+    let same = copy.is_some_and(|p| {
+        p.root().canonicalize().ok() == path.canonicalize().ok()
+            && p.link().ok().flatten().as_ref() == Some(url)
+    });
+    if !same {
+        return Err(format!("Another folder is in the way at {}. Open it by itself, or move it, before you open this project.", path.display()).into());
     }
     Ok(())
 }
 
-pub fn open(session: &SessionCredential, slug: &str) -> Result<OpenProject, String> {
-    session.validate()?;
-    open_verified(session, slug)
-}
-
-fn project_response(
-    session: &SessionCredential,
-    url: &url::Url,
-) -> Result<ureq::http::Response<ureq::Body>, String> {
-    if !session.is_valid() {
-        return Err("Sign in to Eng Academi again.".into());
-    }
-    let response = account::agent(session.base())
-        .get(url.as_str())
-        .header("Authorization", format!("Bearer {}", session.token()))
-        .call()
-        .map_err(|_| "Could not reach the project. Check the connection and retry.".to_owned())?;
-    match response.status().as_u16() {
-        401 => {
-            session.invalidate();
-            Err("Your Eng Academi session expired.".into())
-        }
-        403 => Err("Your account does not have access to this project.".into()),
-        _ => Ok(response),
-    }
-}
-
-fn website_workspace(
-    session: &SessionCredential,
-    repo: &url::Url,
-    slug: &str,
-) -> Result<Workspace, String> {
-    let url = repo.join("workspace").map_err(|e| e.to_string())?;
-    let mut response = project_response(session, &url)?;
-    match response.status().as_u16() {
-        200 => (),
-        404 => {
-            return Err(
-                "Project unavailable. Refresh My projects and check your membership.".into(),
-            )
-        }
-        code => {
-            return Err(format!(
-                "Could not load the website workspace (HTTP {code})."
-            ))
-        }
-    }
-    let data = response
-        .body_mut()
-        .with_config()
-        .limit(8 * 1024 * 1024)
-        .read_to_vec()
-        .map_err(|_| "Could not read the website workspace.")?;
-    let mut workspace: Workspace =
-        serde_json::from_slice(&data).map_err(|_| "Unrecognized website workspace.")?;
+fn website_workspace(session: &Session, slug: &str, task: &Task) -> Result<Workspace> {
+    let url = address(session.base(), slug)?
+        .join("workspace")
+        .map_err(|e| e.to_string())?;
+    let mut workspace: Workspace = ask(session, &url, "Eng Academi does not have this project, or you are not a member of it. Refresh your projects and check with its owner.", task)?.json()?;
     let project = &mut workspace.project;
     if project.slug != slug
         || project.role.trim().is_empty()
         || project.role.chars().any(char::is_control)
     {
-        return Err("Invalid website workspace identity.".into());
+        return Err("Eng Academi answered about another project. Try again.".into());
     }
     project.title.retain(|c| !c.is_control());
     if project.title.trim().is_empty() {
         project.title.clone_from(&project.slug);
     }
-    if !session.is_valid() {
-        return Err("Sign in to Eng Academi again.".into());
-    }
     Ok(workspace)
 }
 
-fn open_verified(session: &SessionCredential, slug: &str) -> Result<OpenProject, String> {
-    let url = remote::endpoint(session.base().as_str(), slug)?;
-    let scope = if let Some(port) = session.base().port() {
-        format!("local-{port}-{}", session.user_id())
-    } else {
-        session.user_id().to_string()
-    };
-    let parent = data_dir()
-        .filter(|p| p.is_absolute())
-        .ok_or("Could not locate your user data folder.")?
-        .join("Eng Academi/Trunk/Projects")
-        .join(scope);
+/// This account's own working copy of a project, made on first use. A project that only exists on the website is
+/// described instead.
+pub fn open(session: &Session, slug: &str, task: &Task) -> Result<OpenProject> {
+    let url = address(session.base(), slug)?;
+    let id = session.user_id(task)?;
+    let account = session
+        .base()
+        .port()
+        .map_or(id.to_string(), |port| format!("local-{port}-{id}"));
+    let parent = data_folder().join("Projects").join(account);
     let path = parent.join(slug);
-    if path.try_exists().map_err(|e| e.to_string())? {
+    if path.try_exists()? {
         verify_copy(&path, &url)?;
         return Ok(OpenProject::Local(path));
     }
-    let branches = url.join("trunk/branches").map_err(|e| e.to_string())?;
-    match project_response(session, &branches)?.status().as_u16() {
-        200 => (),
-        // Some website installations host project workspaces without Git storage.
-        // The independent workspace endpoint must still authorize this member.
-        404 | 503 => return website_workspace(session, &url, slug).map(OpenProject::Website),
-        code => {
-            return Err(format!(
-                "Could not open the project repository (HTTP {code}). Retry shortly."
-            ))
-        }
-    }
     fs::create_dir_all(&parent)
-        .map_err(|e| format!("Could not create {}: {e}", parent.display()))?;
-    crate::porcelain::clone_project(
-        &parent,
-        &[slug.into(), path.clone().into_os_string()],
-        session,
-        true,
-    )?;
-    Ok(OpenProject::Local(path))
+        .map_err(|e| format!("Cannot write in {}: {e}.", parent.display()))?;
+    let copy = sync::clone(session, slug, &path, None, task);
+    if copy.is_err() {
+        // Only empty folders go. Other projects, and a copy that can be continued, stay.
+        parent
+            .ancestors()
+            .take(2)
+            .take_while(|folder| fs::remove_dir(folder).is_ok())
+            .for_each(drop);
+    }
+    match copy {
+        Ok(copy) => Ok(OpenProject::Local(copy.path)),
+        // The website may host a project whose history cannot be copied. Its workspace still checks membership.
+        Err(e) if e.kind() == Kind::NotFound || e.code() == Some("paused") => {
+            website_workspace(session, slug, task).map(OpenProject::Website)
+        }
+        Err(e) => Err(e),
+    }
 }

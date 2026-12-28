@@ -1,7 +1,9 @@
-use super::{project_response, remote, SessionCredential};
-use serde::Deserialize;
+use super::ask;
+use crate::{error::Result, session::Session, sync::address, task::Task};
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 
+#[derive(Clone, Debug, Serialize)]
 pub struct SimulationBranch {
     pub folder: u64,
     pub name: String,
@@ -31,10 +33,11 @@ struct Folders {
 }
 
 pub fn simulation_branches(
-    session: &SessionCredential,
+    session: &Session,
     slug: &str,
-) -> Result<Vec<SimulationBranch>, String> {
-    let endpoint = remote::endpoint(session.base().as_str(), slug)?
+    task: &Task,
+) -> Result<Vec<SimulationBranch>> {
+    let endpoint = address(session.base(), slug)?
         .join("folders")
         .map_err(|e| e.to_string())?;
     let mut branches = BTreeMap::new();
@@ -48,21 +51,13 @@ pub fn simulation_branches(
             url.query_pairs_mut()
                 .append_pair("before", &cursor.to_string());
         }
-        let mut response = project_response(session, &url)?;
-        let status = response.status().as_u16();
-        if status != 200 {
-            return Err(format!(
-                "Could not load simulation branches (HTTP {status})."
-            ));
-        }
-        let body = response
-            .body_mut()
-            .with_config()
-            .limit(1024 * 1024)
-            .read_to_vec()
-            .map_err(|_| "Could not read simulation folders.")?;
-        let page: Folders =
-            serde_json::from_slice(&body).map_err(|_| "Unrecognized simulation folder list.")?;
+        let page: Folders = ask(
+            session,
+            &url,
+            "This project has no simulation folders.",
+            task,
+        )?
+        .json()?;
         if page.items.len() > 25
             || page.next_cursor.is_some_and(|n| {
                 n == 0 || page.items.is_empty() || before.is_some_and(|old| n >= old)

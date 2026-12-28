@@ -19,15 +19,15 @@ The HTTP check uses an isolated authenticated instance of the website's FastAPI 
 | Independent checks | Evidence |
 | --- | --- |
 | File inspection and resource limits, including the baseline comparison and per-pattern routing | [Common formats](formats-common.md) |
-| KiCad, schematics, traces, digital and firmware data | [Electrical formats](formats-electrical.md) · [Windows board layout](native-format-board.png) · [Windows waveform capture](native-format-vcd.png) |
+| KiCad, schematics, traces, digital and firmware data | [Electrical formats](formats-electrical.md) · [Board](desktop-board.png) |
 | Engineering units, solvers and Materials, including real website fixtures | [Engineering formats](formats-engineering.md) · [Fixture sources](engineering-fixtures/README.md) |
-| Workspace controls, branch graphs, native geometry and paired sheets | [Windows UI qualification](ui-review-0.4.md) · [Native CAD](native-cad.md) · [Worksheets](sheets.md) |
+| Workspace controls, branch graphs, native geometry and paired sheets | [The walk through the app](../tests/app.rs) · [Native CAD](native-cad.md) · [Worksheets](sheets.md) |
 
 From the client checkout, compare the catalog against a sibling website checkout and run the Windows HTTP regression with the site's Python test dependencies installed. The development API feature allows only the isolated test executable to use the loopback service.
 
 ```powershell
 py -3.13 validation/website_formats.py --site ../source
-cargo test --release --locked --all-features
+cargo test --release --locked --workspace --all-features
 cargo build --release --locked --features development-api --bin trunk
 $env:TRUNK_TEST_BIN = (Resolve-Path target/release/trunk.exe).Path
 $env:TRUNK_TEST_WEBSITE = (Resolve-Path ../source).Path
@@ -40,4 +40,4 @@ The first transfer run qualified 131 patterns and nine authored files. Extending
 When running the shipping-feature tests concurrently, copy the development CLI to a separate path before starting pytest. One combined run passed the format test and six service tests, then read the replacement shipping build during a collaborator clone. The shipping build correctly refused the test origin. With the development executable pinned, all eight HTTP tests passed. A separate concurrent local-workflow run encountered the same binary replacement while reading the reflog. The baseline probe now has its own Cargo target directory after a reused test executable attempted to read expired probe fixtures. The final Windows suite used sequential builds.
 
 
-The Windows PCB check uses the website’s KiCad RLC specimen and two real commits. One moves the V1 pad and the start of its connecting trace by 3 mm. The test clicks each difference, checks its details and clicks blank canvas space to return to the board. An early frame clipped the second difference against the merge footer. The board now reserves space for both rows. Reproduce with `py -3.13 validation/capture_windows.py --board-only`. [Native Windows capture](native-format-board.png)
+Small boards and circuits written out in [the drawing tests](../crates/viewer/src/kicad_checks.rs) check that a moved part and a wider track are differences, that a symbol moved on a sheet is not one, and that printed text keeps its lines and its side.

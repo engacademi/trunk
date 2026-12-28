@@ -4,4 +4,4 @@
 
 The two meshes and EASIM circuits come from [revision fixtures](../../examples/compare). The canvas reads coordinates, faces, component values and wiring. Drag the model to orbit, Shift-drag to pan and scroll to zoom. Drag a schematic to pan. Both revisions share the camera. Select a difference to center and highlight its object, then choose **Overlay** for dashed original and solid revised outlines. Fit restores the original view. Arrow keys move the focused canvas. Shift plus arrows pans the mesh.
 
-[Side-by-side comparison](compare.png) · [Result plots](results.png) · [Merge review](merge.png). The offline screens use specimen accounts and projects. [Windows renderer validation](../../validation/interfaces.md) covers the actual native application.
+[Side-by-side comparison](compare.png) · [Result plots](results.png) · [Merge review](merge.png). The offline screens use specimen accounts and projects. [The walk through the app](../../tests/app.rs) covers the application itself.

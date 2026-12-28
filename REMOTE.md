@@ -1,67 +1,90 @@
-# Connect a working copy to an Eng Academi project
+# Work with an Eng Academi project
 
-Sign in with your Eng Academi account in the desktop app or run `trunk auth login` in a terminal. For a new account, choose **Sign up** in the desktop app to register in your browser, then return to Trunk and sign in. The password prompt masks your input. Both clients share the saved session through Windows Credential Manager, macOS Keychain or the Linux Secret Service. On Linux, unlock your desktop keyring before signing in. The client verifies the active account online and prompts for a fresh sign-in when a token expires.
-
-```text
-trunk auth login
-trunk auth status
-trunk project list
-trunk project open motor-study
-trunk project branches motor-study
-trunk project files motor-study
-```
-
-**Open** reuses a matching managed checkout or creates one when the project has repository hosting. If hosting is unavailable, Trunk checks membership with the website and displays the project summary, role and links to its workspace, files and toolbox. The terminal returns the working directory for a checkout or a labeled website workspace URL. To clone into a directory of your choice, use `trunk clone motor-study ./motor-study`.
-
-To connect an existing initialized directory, enter the project's workspace slug under **Link project**, or use these terminal commands from that directory.
+The project in the cloud and the copy on your computer are two places for the same work. A branch here and a branch of the same name on the website are one branch.
 
 ```text
-trunk link motor-study
-trunk push
+trunk auth login                  approve the code in your browser
+trunk clone motor-study           copy a project to this computer
+trunk status                      your changes, and what is not shared yet
+trunk commit -m "Wider bore"      save them as a revision
+trunk sync                        bring what others did, then send yours
 ```
 
-Use `trunk auth logout` or the desktop sign-out action to remove the saved session. Automation can supply a website-issued bearer via the `TRUNK_TOKEN` environment variable for the client process. It takes precedence over saved sessions and must be unset in the parent shell to end automation access. A password manager can pipe a password to `trunk auth login --username NAME --password-stdin` or an issued bearer to `trunk auth login --token-stdin`. Both commands verify the identity and save the session in the operating system credential store. Accounts using federated login require a website-issued bearer or an enabled password login.
+For a folder you already have: `trunk init`, `trunk link motor-study`, `trunk push`.
 
-Shipping builds use the Eng Academi production API. For local integration, compile with `--features development-api`, then set `TRUNK_API_URL` to an explicit loopback address such as `http://127.0.0.1:8000`. The local API must implement the production `POST /auth/token` and authenticated `GET /auth/me` contracts. Build distributable CLI and desktop packages without this development feature. Project sync also requires the website's Trunk routes and persistent repository storage.
+## Sign in
 
-A repository links once. For a different project, initialize another directory. A successful link checks membership and saves the project URL to local Git config. Branches live inside one bare repository per website project and accept every byte format Git can track, including binary outputs. Website-native per-design snapshots, graph worksheets and their pull requests keep their existing storage. A Trunk push stores Git commits and design/result files in the project repository. Conversion into editable website simulation records is a separate integration.
+`trunk auth login` shows a short code and opens the website, where you approve it. This also works for accounts that sign in with Google. On a computer without a browser, open the address on any device. `trunk auth login --username NAME` asks for a password instead.
 
-## Collaborate across branches
+The session is kept in Windows Credential Manager, the macOS keychain or the Linux Secret Service, and renews itself while you use Trunk. On a Linux computer without a keyring it is a file that only your account can read (`~/.local/share/Eng Academi/Trunk/session.json`). Your devices are listed in your account settings on the website, where you can sign one out. `trunk auth logout` does it from here.
 
-```text
-trunk fetch
-trunk compare main refs/remotes/trunk/thermal
-trunk branch thermal refs/remotes/trunk/thermal
-trunk switch thermal
-trunk pull
+For automation, set `TRUNK_TOKEN`. It is never stored and never passed on to simulators or Git. `--password-stdin` and `--token-stdin` read from a password manager.
+
+## This computer and the cloud
+
+`trunk compare` shows what you would push, what you would pull, and which files differ and on which side. `trunk compare cloud FILE` shows how your file as it is now differs from the one in the cloud. Without a connection both show the last known state and say how old it is.
+
+`trunk pull` brings the project's version of your branch and lists who changed what. When both sides moved on, it stops and says what would happen. `trunk pull --merge` combines them. When a file needs you, `trunk resolve FILE --mine`, `--cloud` or `--both` settles it, then `trunk merge --continue`. `trunk merge --abort` goes back. Changes that you have not committed are never overwritten.
+
+A push is refused when somebody pushed first: pull, then push again. `trunk push --force` replaces the branch on the project, but only if it is still what you last saw.
+
+`trunk push drop-test` sends your current branch under another name, and the project gets a new branch. `trunk open` shows the project on the website, and `trunk open Boards/amp.kicad_pcb` one of its files.
+
+`trunk undo` takes back your last revision as long as you did not push it, and keeps your files as they are. For anything that others may have, `trunk revert REVISION` makes a new revision that reverses it.
+
+## File types
+
+The cloud keeps one light file of each design. Your copy has the files your programs open: KiCad boards, DXF, STEP, sources. `trunk formats` lists them, and `trunk formats set board light` changes one, here or with `--everywhere` in all your projects. It is the same setting as in the Version control tab. Edit the files in your own programs and commit as usual. Rename or move them as you like: the design follows. `trunk add --plain FILE` keeps a file as it is and not as a part of its design.
+
+3D models need a converter of about 50 MB. Trunk gets it once for your computer, when a model needs it, and checks it before it runs. Until then those models are SolidCraft files (`.sc`), and nothing else waits. `trunk formats engine` gets it now. `trunk formats engine never`, or `trunk.engine = never` in Git's configuration, keeps it off a computer.
+
+## Large files
+
+Files of 8 MiB (8.4 MB) or more travel beside the history: assemblies, meshes, point clouds, measurements and results, up to 5 GB each. You commit, push and pull them like any other file. A small change in a large file travels small, because only the parts that are new go over the line. `trunk commit` says how much that is.
+
+```sh
+trunk clone --without-large motor-study   # large files stay in the cloud
+trunk get meshes/housing.stl              # bring one, or all of them with trunk get
+trunk offload results/sweep.csv           # free its space here, once it is pushed
 ```
 
-Fetch downloads project branches and lists their heads. Pull fetches the checked-out branch and fast-forwards a clean working directory. Use `trunk clone PROJECT_SLUG NEW_DIRECTORY` for a new checkout of main. Commit local files before pushing. If another editor moved the branch, the server rejects a stale push. Use `trunk pull` to retrieve its latest head. After a divergence, compare `HEAD` with `refs/remotes/trunk/main`, then run `trunk merge refs/remotes/trunk/main` if that is the branch you want. Resolve any conflicts locally, test the simulation and push the resulting commit.
+`trunk status` lists the files that are only in the cloud. They stay a part of every revision, and you can work on everything else. When you and the project both changed a large file, nobody can combine the two. `trunk resolve FILE --mine`, `--cloud` or `--both` settles it.
 
-## Host the project transport
+After a push, Trunk keeps up to 2 GB of what it sent, so that going back to an older version often needs no download. `git config trunk.largeCache 500000000` sets another number of bytes, here or with `--global` for all your projects.
 
-Eng Academi serves project repositories from the production Railway API. The project workspace's **Version control** tab lists pushed branch tips. Selecting a tip shows its subject, parents and changed paths. The two-parent merge view uses the first parent for the file comparison. [Production verification](validation/live-project.md)
+A large file that an older Trunk or Git saved inside the history stays there and keeps working. One of more than 100 MB stops a push. `trunk convert` then makes the revisions that you have not pushed anew, with the file beside the history.
 
-For a separate installation, enable project storage accounting on the API and quota writers. The production API mounts a persistent volume at `/var/lib/trunk-data` and runs Git as the application user. The API owns repository cleanup after the project's recovery period. The separate project worker can finish deleting project metadata without mounting that volume. The [website service runbook](https://github.com/engacademi/engacademi_web/blob/681577a577dd42f4d8d87cdcfe23418b7acf0077/docs/simulation/trunk-project-service.md) covers startup, permissions, accounting and recovery.
+Git works in the same folder. In the place of a large file it has a short text with its fingerprint and size, and it leaves the file itself alone. `git commit` refuses a new large file and says to save it with `trunk commit` instead: Trunk puts a `pre-commit` hook for that into a folder with large files, unless there is one already. To take a large file out of the project and keep it in the folder, Git needs `git rm --cached --sparse FILE`. For a file that is only in the cloud, `git rm FILE` is enough. The text is the one that Git LFS uses, so a project that used Git LFS can be connected as it is, and its files go to Eng Academi in all the versions that are on this computer.
 
-| Limit | Enforcement |
+## Large projects and bad connections
+
+A push above 24 MB goes up in parts, several at a time, and so do large files. When the connection drops or the computer restarts, `trunk push` goes on where it stopped. So does an interrupted clone or pull when you start it again.
+
+When the service is busy or out of reach, Trunk tries again for two minutes. `TRUNK_WAIT` sets another number of seconds, up to 300, for unattended use.
+
+Proxies come from `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY`, the system settings on Windows, or Git's `http.proxy`. If your network inspects traffic, set `SSL_CERT_FILE` to the certificate your administrator gives you. `trunk doctor` checks Git, your session, the clock, the network and the project, and says what to do.
+
+## At the terminal
+
+`trunk help COMMAND` has an example of each command. `trunk help completions` says how bash, zsh, fish and PowerShell complete commands, branches and changed files. Colour appears on terminals only, and `NO_COLOR=1` turns it off.
+
+`trunk update --check` asks the website for a newer version. At a terminal, Trunk also mentions one by itself, at most once a day after a command that used the network. That question carries nothing about you or your computer, and scripts never ask it.
+
+## For scripts
+
+Add `--json` to a command for its answer as data. A failure prints `{"error": {"kind", "message", "code", "files"}}`.
+
+| Exit code | Meaning |
 | --- | --- |
-| 32 MiB incoming push | Request body and Git pack input. Includes the pack protocol. A first push with a larger pack must be split across smaller pushes, with each commit small enough to transfer. |
-| 2 MiB fetch negotiation | Compressed and decompressed request bytes. Outgoing packs stream through a temporary file. |
-| 256 MiB per project repository | A server-owned pre-receive hook counts the stored files, pack index and quarantined objects before refs move. Project and uploader quota can reduce available capacity. |
-| 30 stored Trunk branches | The receive hook accepts branch refs, verifies the resulting count and rejects deletes. Non-fast-forward updates are disabled. The site's per-design branch history has its own branch limit. |
-| 4 transfers per API process | Concurrent pack services are capped. Upload reading and Git subprocess execution each have a 90-second deadline. The existing project activity throttle allows 128 nonadmin push attempts per actor per hour. |
+| 0 | Done |
+| 1 | Failed |
+| 2 | The command was written wrong |
+| 3 | Sign in first |
+| 4 | A conflict, local changes in the way, or somebody pushed first |
+| 5 | Offline, or the service or another Trunk command is busy |
 
-A write reserves capacity in increments of up to 1 MiB above estimated incoming storage under the project's and actor's SQL row locks. Larger pushes may allocate several increments. The database records the reservation before Git can publish. Interrupted or rejected requests can leave reusable capacity assigned to the project. Subsequent uploads and PCB reservations include those bytes in project and actor quotas. The project's storage summary exposes `trunk_reserved_bytes`. A successful client retry reuses existing refs, objects and capacity. Pack reception uses Git's quarantine, object validation and expected-old-ref checks. The server treats repository contents as data and never checks out or runs a simulator.
+## The service
 
-The website can inspect `GET /community/projects/{slug}/trunk/branches` with its normal bearer. The response contains `items` with `name` and `commit` plus `truncated`. Git connects to `/community/projects/{slug}/trunk.git`. Access is checked on both discovery and the pack RPC. [Git smart HTTP](https://git-scm.com/docs/gitprotocol-http), [receive-pack](https://git-scm.com/docs/git-receive-pack), [upload-pack](https://git-scm.com/docs/git-upload-pack).
+The protocol, the limits and the way the service stores projects are in the website's `docs/trunk/ARCHITECTURE.md`. A server from before Trunk 1.0 still works through the installed Git.
 
-## Reproduce the transfer checks
-
-In the standalone Trunk checkout, build the local test client with `cargo build --locked --features development-api --bin trunk`. In the website checkout, point `TRUNK_TEST_BIN` at that executable and run the website integration tests.
-
-```text
-python -m pytest -q tests/community/test_trunk_transport.py
-```
-
-The tests use temporary projects, SQLite, a loopback HTTP server, real Git processes and an expiring test bearer. They cover project isolation, viewer restrictions, binary round trips, duplicate and stale pushes, branch discovery, divergent histories, ref limits, storage budgets and deletion recovery. Deployment topology, the production MySQL lock implementation and backup restoration need validation on the target infrastructure.
+Released builds only talk to Eng Academi. For development, build with `--features development-api` and set `TRUNK_API_URL` to a loopback address such as `http://127.0.0.1:8000`. That build also reads `TRUNK_CREDENTIAL_FILE`, so that tests never touch your keyring, and it opens no browser.

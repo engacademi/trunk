@@ -1,282 +1,408 @@
-use crate::remote::SessionCredential;
-use keyring::{Entry, Error as KeyringError};
-use serde::Deserialize;
-use std::ffi::OsString;
-use std::io::{self, BufRead, IsTerminal, Read, Write};
-use std::time::Duration;
-use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
+//! Signing in and out. The usual way is a short code that the person approves on the website, where they are
+//! already signed in, so Trunk never sees a password.
+use crate::{
+    api::{self, Answer, Api, Wait},
+    cli::Reply,
+    error::{Error, Kind, Result},
+    session::{Session, Tokens, Vault},
+    task::Task,
+};
+use serde_json::{json, Value};
+use std::{
+    ffi::OsString,
+    io::{self, BufRead, IsTerminal, Read},
+    time::{Duration, Instant},
+};
 use url::Url;
 use zeroize::Zeroizing;
 
 pub const DEFAULT_API: &str = "https://engacademiweb-production.up.railway.app";
-const SIGN_IN: &str = "Sign in to Eng Academi with trunk auth login.";
-const SIZE_LIMIT: u64 = 32 * 1024;
+const UNKNOWN_ACCOUNT: &str = "Eng Academi did not accept this. Check the username and password. If you use Google to sign in, run trunk auth login without a username.";
 
-pub fn api_base() -> Result<Url, String> {
+pub fn api_base() -> Result<Url> {
     let value = std::env::var("TRUNK_API_URL").unwrap_or_else(|_| DEFAULT_API.to_owned());
     checked_base(&value)
 }
 
-fn checked_base(value: &str) -> Result<Url, String> {
-    let base = Url::parse(value).map_err(|_| "Invalid account API URL.")?;
+fn checked_base(value: &str) -> Result<Url> {
+    let refused =
+        || Error::usage("Trunk only talks to the Eng Academi service. Unset TRUNK_API_URL.");
+    let base = Url::parse(value).map_err(|_| refused())?;
     let hosted = base.as_str() == format!("{DEFAULT_API}/");
     let development = cfg!(feature = "development-api")
         && base.scheme() == "http"
         && matches!(base.host_str(), Some("127.0.0.1" | "[::1]"))
         && base.port().is_some()
         && base.path() == "/";
-    if !(hosted || development)
-        || !base.username().is_empty()
-        || base.password().is_some()
-        || base.query().is_some()
-        || base.fragment().is_some()
-    {
-        return Err("This client requires the Eng Academi account service.".into());
-    }
-    Ok(base)
-}
-
-fn entry(base: &Url) -> Result<Entry, String> {
-    Entry::new("Eng Academi Trunk", base.as_str())
-        .map_err(|_| "Could not open the operating system credential store.".into())
-}
-
-pub(crate) fn agent(base: &Url) -> ureq::Agent {
-    let mut cfg = ureq::Agent::config_builder()
-        .max_redirects(0)
-        .http_status_as_error(false)
-        .timeout_global(Some(Duration::from_secs(12)))
-        .tls_config(
-            TlsConfig::builder()
-                .provider(TlsProvider::NativeTls)
-                .root_certs(RootCerts::PlatformVerifier)
-                .build(),
-        );
-    if base.scheme() == "http" {
-        cfg = cfg.proxy(None);
-    }
-    cfg.build().new_agent()
-}
-
-fn body(response: &mut ureq::http::Response<ureq::Body>) -> Result<Zeroizing<Vec<u8>>, String> {
-    match response.status().as_u16() {
-        200 => response
-            .body_mut()
-            .with_config()
-            .limit(SIZE_LIMIT)
-            .read_to_vec()
-            .map(Zeroizing::new)
-            .map_err(|_| "Could not read the account response.".into()),
-        401 | 403 => Err(format!(
-            "The account service rejected these credentials. {SIGN_IN}"
-        )),
-        429 => Err("Too many sign-in attempts. Try again later.".into()),
-        status => Err(format!(
-            "Eng Academi account service returned HTTP {status}."
-        )),
-    }
-}
-
-#[derive(Deserialize)]
-struct Profile {
-    user_id: u64,
-    user_name: String,
-    is_active: bool,
-}
-
-fn profile(base: &Url, token: &str) -> Result<Profile, String> {
-    if token.is_empty() || token.len() > 16 * 1024 || !token.bytes().all(|c| c.is_ascii_graphic()) {
-        return Err("Invalid account token.".into());
-    }
-    let endpoint = base
-        .join("auth/me")
-        .map_err(|_| "Invalid account endpoint.")?;
-    let mut resp = agent(base)
-        .get(endpoint.as_str())
-        .header("Authorization", format!("Bearer {token}"))
-        .call()
-        .map_err(|_| "Cannot verify your account. Check the network and retry.".to_owned())?;
-    let user: Profile =
-        serde_json::from_slice(&body(&mut resp)?).map_err(|_| "Unrecognized account response.")?;
-    if !user.is_active
-        || user.user_id == 0
-        || user.user_name.trim().is_empty()
-        || user.user_name.chars().any(char::is_control)
-    {
-        return Err("An active Eng Academi account is required.".into());
-    }
-    Ok(user)
-}
-
-fn verified(
-    base: &Url,
-    token: Zeroizing<String>,
-    saved: bool,
-) -> Result<SessionCredential, String> {
-    let user = profile(base, &token)?;
-    Ok(SessionCredential::verified(
-        base.clone(),
-        token,
-        user.user_id,
-        user.user_name,
-        saved,
-    ))
-}
-
-fn saved_token(base: &Url) -> Result<Zeroizing<String>, String> {
-    entry(base)?
-        .get_password()
-        .map(Zeroizing::new)
-        .map_err(|e| match e {
-            KeyringError::NoEntry => SIGN_IN.to_owned(),
-            _ => format!("Could not read the OS credential store. {SIGN_IN}"),
-        })
-}
-
-pub(crate) fn verify_session(cred: &SessionCredential) -> Result<(), String> {
-    // Another process may have signed out, or replaced the saved account.
-    let active = if cred.saved() {
-        saved_token(cred.base())?
+    let bare = base.username().is_empty()
+        && base.password().is_none()
+        && base.query().is_none()
+        && base.fragment().is_none();
+    if (hosted || development) && bare {
+        Ok(base)
     } else {
-        Zeroizing::new(std::env::var("TRUNK_TOKEN").map_err(|_| SIGN_IN)?)
+        Err(refused())
+    }
+}
+
+/// A sign-in that waits for the person to approve it in a browser.
+pub struct SignIn {
+    /// What the website asks for, such as `WDJB-MJHT`.
+    pub code: String,
+    /// The page to type the code into, and the same page with the code filled in.
+    pub page: String,
+    pub direct_page: String,
+    device_code: Zeroizing<String>,
+    interval: Duration,
+    expires: Instant,
+    base: Url,
+}
+
+impl SignIn {
+    pub fn start(task: &Task) -> Result<Self> {
+        let base = api_base()?;
+        let about =
+            json!({ "client": api::program(), "platform": api::system(), "name": computer() });
+        let answer = ask(&base, "auth/device/start", &about, task)?;
+        if answer.status == 404 && answer.code().is_none() {
+            return Err("This Eng Academi server cannot sign you in through the browser yet. Run trunk auth login --username NAME.".into());
+        }
+        if answer.status != 200 {
+            return Err(answer.error());
+        }
+        let answer: Value = answer.json()?;
+        let text = |name: &str| {
+            answer[name]
+                .as_str()
+                .map(str::to_owned)
+                .ok_or("Eng Academi's sign-in answer could not be read.")
+        };
+        let seconds =
+            |name: &str, usual: u64| Duration::from_secs(answer[name].as_u64().unwrap_or(usual));
+        Ok(Self {
+            code: text("user_code")?,
+            page: text("verification_url")?,
+            direct_page: text("verification_url_complete")?,
+            device_code: Zeroizing::new(text("device_code")?),
+            interval: seconds("interval", 5).max(Duration::from_secs(1)),
+            expires: Instant::now() + seconds("expires_in", 600),
+            base,
+        })
+    }
+
+    /// Whether a browser could be started. Without one, the person opens the page on any device.
+    pub fn open_browser(&self) -> bool {
+        api::open_page(&self.direct_page)
+    }
+
+    /// Wait for the approval. A lost connection is only waited out.
+    pub fn wait(mut self, task: &Task) -> Result<Session> {
+        let agent = task.connect(&self.base);
+        let body = json!({ "device_code": self.device_code.as_str() });
+        loop {
+            task.sleep(self.interval)?;
+            let answer = match api::post(&agent, &self.base, "auth/device/token", &body) {
+                Ok(answer) => answer,
+                Err(e) => {
+                    api::explain(e)?;
+                    if Instant::now() > self.expires {
+                        return Err(Error::new(Kind::Offline, "Eng Academi could not be reached before the code ended. Run trunk auth login again."));
+                    }
+                    continue;
+                }
+            };
+            match answer.status {
+                200 => return keep(&self.base, Tokens::granted(&answer.json()?)?, task),
+                428 => {}
+                429 => self.interval += Duration::from_secs(5),
+                403 => {
+                    return Err(Error::new(
+                        Kind::SignIn,
+                        "The sign-in was denied on the website.",
+                    ))
+                }
+                410 | 404 => {
+                    return Err(Error::new(
+                        Kind::SignIn,
+                        "The code has ended. Run trunk auth login again for a new one.",
+                    ))
+                }
+                502..=504 => {}
+                _ => return Err(answer.error()),
+            }
+        }
+    }
+}
+
+pub fn login(username: &str, password: Zeroizing<String>, task: &Task) -> Result<Session> {
+    let base = api_base()?;
+    let username = username.trim();
+    if username.is_empty() || password.is_empty() {
+        return Err(Error::usage("Enter a username and a password."));
+    }
+    let body = json!({ "username": username, "password": password.as_str(), "client": api::program(), "platform": api::system(), "name": computer() });
+    let answer = ask(&base, "auth/device/password", &body, task)?;
+    match answer.status {
+        200 => keep(&base, Tokens::granted(&answer.json()?)?, task),
+        // A server that does not know this kind of session yet gives one that lasts an hour.
+        404 if answer.code().is_none() => {
+            let form = Zeroizing::new(
+                url::form_urlencoded::Serializer::new(String::new())
+                    .append_pair("username", username)
+                    .append_pair("password", &password)
+                    .finish(),
+            );
+            let address = base
+                .join("auth/token")
+                .map_err(|_| "Eng Academi's address is not valid.")?;
+            let mut response = api::connect(&base)
+                .post(address.as_str())
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .send(form.as_str())
+                .or_else(|e| Err(api::explain(e)?))?;
+            match response.status().as_u16() {
+                200 => {}
+                401 | 403 => return Err(Error::new(Kind::SignIn, UNKNOWN_ACCOUNT)),
+                429 => {
+                    return Err(Error::new(
+                        Kind::Busy,
+                        "Too many sign-in attempts. Try again later.",
+                    ))
+                }
+                status => {
+                    return Err(
+                        format!("Eng Academi could not sign you in (HTTP {status}).").into(),
+                    )
+                }
+            }
+            let bytes = response
+                .body_mut()
+                .with_config()
+                .limit(64 * 1024)
+                .read_to_vec()
+                .map_err(|_| "Eng Academi's answer was cut off. Try again.")?;
+            let answer: Value = serde_json::from_slice(&Zeroizing::new(bytes))
+                .map_err(|_| "Eng Academi's sign-in answer could not be read.")?;
+            login_token(
+                Zeroizing::new(
+                    answer["access_token"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .to_owned(),
+                ),
+                task,
+            )
+        }
+        401 | 403 => Err(Error::new(Kind::SignIn, UNKNOWN_ACCOUNT)),
+        _ => Err(answer.error()),
+    }
+}
+
+/// Save a token that the website issued. It works until it ends and cannot be renewed.
+pub fn login_token(token: Zeroizing<String>, task: &Task) -> Result<Session> {
+    let base = api_base()?;
+    let mut tokens = Tokens::bare(token.to_string())?;
+    let session = Session::new(base.clone(), None, tokens.clone());
+    let profile = check(&session, task)?;
+    tokens.username = crate::project::plain(profile["user_name"].as_str().unwrap_or_default());
+    tokens.user_id = profile["user_id"].as_u64();
+    if tokens.username.trim().is_empty() || tokens.user_id.is_none() || profile["is_active"] != true
+    {
+        return Err(Error::new(
+            Kind::SignIn,
+            "This needs an active Eng Academi account.",
+        ));
+    }
+    keep(&base, tokens, task)
+}
+
+fn check(session: &Session, task: &Task) -> Result<Value> {
+    let api = Api::new(session, task);
+    let answer = api.get(&api.url("auth/me")?, &[])?;
+    if answer.status == 200 {
+        answer.json()
+    } else {
+        Err(answer.error())
+    }
+}
+
+fn keep(base: &Url, tokens: Tokens, task: &Task) -> Result<Session> {
+    let vault = Vault::of(base);
+    if let Some(file) = vault.save(&tokens)? {
+        if !cfg!(feature = "development-api") {
+            task.note(format!("No keyring is running here, so your session is kept in {}. Only your account can read it.", file.display()));
+        }
+    }
+    Ok(Session::new(base.clone(), Some(vault), tokens))
+}
+
+/// Forget the session here, always, and end it on the server when that can be reached. Returns whether it was.
+pub fn logout(task: &Task) -> Result<bool> {
+    let base = api_base()?;
+    let vault = Vault::of(&base);
+    let refresh = vault
+        .load()
+        .ok()
+        .flatten()
+        .and_then(|tokens| tokens.refresh);
+    vault.forget()?;
+    let Some(refresh) = refresh else {
+        return Ok(true);
     };
-    if active.as_str() != cred.token() {
-        return Err("The active login changed. Sign in again.".into());
-    }
-    let user = profile(cred.base(), &active)?;
-    if user.user_id != cred.user_id() {
-        return Err("Account identity changed. Sign in again.".into());
-    }
-    Ok(())
+    let agent = task.connect(&base);
+    let body = json!({ "refresh_token": refresh.as_str() });
+    Ok(api::post(&agent, &base, "auth/device/logout", &body)
+        .is_ok_and(|answer| answer.status < 500))
 }
 
-/// Restore the session for the selected trusted server, verifying it online before use.
-pub fn restore() -> Result<SessionCredential, String> {
-    let base = api_base()?;
-    match std::env::var("TRUNK_TOKEN") {
-        Ok(token) => verified(&base, Zeroizing::new(token), false),
-        Err(std::env::VarError::NotPresent) => verified(&base, saved_token(&base)?, true),
-        Err(_) => Err("Invalid TRUNK_TOKEN environment value.".into()),
-    }
-}
-
-#[derive(Deserialize)]
-struct TokenResponse {
-    access_token: String,
-    token_type: String,
-}
-
-pub fn login(username: &str, password: Zeroizing<String>) -> Result<SessionCredential, String> {
-    let base = api_base()?;
-    if username.trim().is_empty() || password.is_empty() {
-        return Err("Enter a username and password.".into());
-    }
-    let form = Zeroizing::new(
-        url::form_urlencoded::Serializer::new(String::new())
-            .append_pair("username", username.trim())
-            .append_pair("password", &password)
-            .finish(),
-    );
-    let mut response = agent(&base)
-        .post(
-            base.join("auth/token")
-                .map_err(|_| "Invalid account endpoint.")?
-                .as_str(),
-        )
-        .header("Content-Type", "application/x-www-form-urlencoded")
-        .send(form.as_str())
-        .map_err(|_| "Could not contact the Eng Academi account service.")?;
-    drop(form);
-    drop(password);
-    let token: TokenResponse =
-        serde_json::from_slice(&body(&mut response)?).map_err(|_| "Invalid sign-in response.")?;
-    if !token.token_type.eq_ignore_ascii_case("bearer") {
-        return Err("Unsupported sign-in response.".into());
-    }
-    save(&base, Zeroizing::new(token.access_token))
-}
-
-pub fn login_token(token: Zeroizing<String>) -> Result<SessionCredential, String> {
-    save(&api_base()?, token)
-}
-
-fn save(base: &Url, token: Zeroizing<String>) -> Result<SessionCredential, String> {
-    let session = verified(base, token, true)?;
-    entry(base)?.set_password(session.token()).map_err(|_| "Could not save the session to the OS credential store. Unlock the store and try again. For automation use TRUNK_TOKEN.")?;
-    Ok(session)
-}
-
-pub fn logout() -> Result<(), String> {
-    match entry(&api_base()?)?.delete_credential() {
-        Ok(()) | Err(KeyringError::NoEntry) => Ok(()),
-        Err(_) => Err("Could not remove the saved session from the OS credential store.".into()),
+fn ask(base: &Url, path: &str, body: &Value, task: &Task) -> Result<Answer> {
+    let agent = task.connect(base);
+    let mut wait = Wait::new(Duration::from_secs(20));
+    loop {
+        match api::post(&agent, base, path, body) {
+            Ok(answer) if matches!(answer.status, 502..=504) => {
+                wait.pause(task, answer.error(), None)?
+            }
+            Ok(answer) => return Ok(answer),
+            Err(e) => {
+                task.check()?;
+                wait.pause(task, api::explain(e)?, None)?
+            }
+        }
     }
 }
 
-fn stdin_secret() -> Result<Zeroizing<String>, String> {
+/// The name people gave this computer, so they recognize it in their list of signed-in devices.
+fn computer() -> String {
+    let named = if cfg!(windows) {
+        std::env::var("COMPUTERNAME").ok()
+    } else if cfg!(target_os = "macos") {
+        let out = std::process::Command::new("scutil")
+            .args(["--get", "ComputerName"])
+            .output();
+        out.ok().and_then(|out| String::from_utf8(out.stdout).ok())
+    } else {
+        std::fs::read_to_string("/proc/sys/kernel/hostname").ok()
+    };
+    named
+        .map(|name| name.trim().to_owned())
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| "This computer".into())
+}
+
+fn stdin_secret() -> Result<Zeroizing<String>> {
     let mut value = Zeroizing::new(String::new());
     io::stdin()
         .lock()
         .take(16 * 1024 + 2)
-        .read_line(&mut value)
-        .map_err(|_| "Could not read sign-in input.")?;
+        .read_line(&mut value)?;
     while value.ends_with(['\r', '\n']) {
         value.pop();
     }
     if value.len() > 16 * 1024 || value.is_empty() {
-        return Err("Empty or oversized sign-in input.".into());
+        return Err(Error::usage("Nothing arrived on standard input."));
     }
     Ok(value)
 }
 
-pub fn command(args: &[OsString]) -> Result<String, String> {
+const USAGE: &str = "Usage: trunk auth login | trunk auth login --username NAME [--password-stdin] | trunk auth login --token-stdin | trunk auth status | trunk auth logout";
+
+pub(crate) fn command(args: &[OsString], task: &Task) -> Result<Reply> {
     let words = args
         .iter()
-        .map(|s| s.to_str().ok_or("Invalid auth argument."))
-        .collect::<Result<Vec<_>, _>>()?;
-    let usage="Usage: trunk auth login [--username NAME [--password-stdin] | --token-stdin] | status | logout";
+        .map(|a| crate::cli::unicode(a))
+        .collect::<Result<Vec<_>>>()?;
+    let welcome = |session: Session| {
+        Reply::new(
+            format!("Signed in as {}.\n", session.username()),
+            &json!({ "username": session.username(), "renews": session.renews() }),
+        )
+    };
     match words.as_slice() {
-        ["status"] => Ok(format!("Signed in as {}.\n", restore()?.username())),
-        ["logout"] => {
-            logout()?;
-            if std::env::var_os("TRUNK_TOKEN").is_some() {
-                Ok("Saved session cleared. Unset TRUNK_TOKEN in this terminal to finish signing out.\n".into())
-            } else {
-                Ok("Signed out of Trunk.\n".into())
-            }
+        ["login"] => {
+            let sign_in = SignIn::start(task)?;
+            let opened = sign_in.open_browser();
+            task.note(format!(
+                "{} {}\nThe code is {}. Waiting for you to approve it there…",
+                if opened {
+                    "Your browser opens"
+                } else {
+                    "Open this page on any device:"
+                },
+                if opened {
+                    &sign_in.page
+                } else {
+                    &sign_in.direct_page
+                },
+                sign_in.code
+            ));
+            sign_in.wait(task).map(welcome)
         }
-        ["login", "--token-stdin"] => Ok(format!(
-            "Signed in as {}.\n",
-            login_token(stdin_secret()?)?.username()
-        )),
-        ["login", rest @ ..] => {
-            let (name, pipe) = match rest {
+        ["login", "--token-stdin"] => login_token(stdin_secret()?, task).map(welcome),
+        ["login", "--username", name, rest @ ..] => {
+            let password = match rest {
+                ["--password-stdin"] => stdin_secret()?,
                 [] if io::stdin().is_terminal() => {
-                    eprint!("Eng Academi username: ");
-                    io::stderr().flush().map_err(|e| e.to_string())?;
-                    let mut s = String::new();
-                    io::stdin().read_line(&mut s).map_err(|e| e.to_string())?;
-                    (s.trim().to_owned(), false)
+                    Zeroizing::new(rpassword::prompt_password("Password: ")?)
                 }
-                ["--username", name] => (name.to_string(), false),
-                ["--username", name, "--password-stdin"] => (name.to_string(), true),
-                _ => return Err(usage.into()),
+                [] => {
+                    return Err(Error::usage(
+                        "Without a terminal, give the password with --password-stdin.",
+                    ))
+                }
+                _ => return Err(Error::usage(USAGE)),
             };
-            let password = if pipe {
-                stdin_secret()?
-            } else {
-                Zeroizing::new(
-                    rpassword::prompt_password("Password: ")
-                        .map_err(|_| "Could not read password from terminal.")?,
-                )
+            login(name, password, task).map(welcome)
+        }
+        ["status"] => {
+            let session = Session::restore()?;
+            let api = Api::new(&session, task).impatient();
+            let online = match api.get(&api.url("auth/me")?, &[]) {
+                Ok(answer) if answer.status == 200 => true,
+                Ok(answer) => return Err(answer.error()),
+                Err(e) if matches!(e.kind(), Kind::Offline | Kind::Busy) => false,
+                Err(e) => return Err(e),
             };
-            Ok(format!(
+            let name = session.username();
+            let mut text = format!(
                 "Signed in as {}.\n",
-                login(&name, password)?.username()
+                if name.is_empty() {
+                    "the owner of TRUNK_TOKEN"
+                } else {
+                    &name
+                }
+            );
+            if !online {
+                text.push_str("Eng Academi cannot be reached right now, so this was not checked. Local work goes on as usual.\n");
+            }
+            if session.is_saved() && !session.renews() {
+                text.push_str(
+                    "This session cannot renew itself. Run trunk auth login for one that does.\n",
+                );
+            }
+            Ok(Reply::new(
+                text,
+                &json!({ "username": name, "online": online, "renews": session.renews() }),
             ))
         }
-        ["--help"] | ["help"] | [] => Ok(format!("{usage}\n")),
-        _ => Err(usage.into()),
+        ["logout"] => {
+            let told = logout(task)?;
+            let mut text = "Signed out on this computer.\n".to_owned();
+            if !told {
+                text.push_str("Eng Academi could not be reached. To end the session there too, remove this computer under Trunk devices in your account settings.\n");
+            }
+            if std::env::var_os("TRUNK_TOKEN").is_some() {
+                text.push_str(
+                    "TRUNK_TOKEN is still set in this terminal. Unset it to finish signing out.\n",
+                );
+            }
+            Ok(Reply::new(
+                text,
+                &json!({ "signed_out": true, "server_told": told }),
+            ))
+        }
+        [] | ["help" | "--help"] => Ok(Reply::text(format!("{USAGE}\n"))),
+        _ => Err(Error::usage(USAGE)),
     }
 }
 

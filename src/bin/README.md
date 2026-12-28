@@ -1,3 +1,3 @@
-# Executable entry points
+# The desktop program
 
-Cargo builds the terminal executable from `../main.rs`. This directory contains the optional native desktop executable. It dispatches commands through the same Rust library on a background thread. The Windows build opens as a GUI application. The eframe window and Rust path handling are shared across desktop platforms.
+Cargo builds the terminal client from `../main.rs`. `trunk-gui.rs` is the start of the desktop app, and [desktop](desktop/README.md) is the rest of it.

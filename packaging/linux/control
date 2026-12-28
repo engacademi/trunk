@@ -1,0 +1,19 @@
+Package: trunk
+Version: {version}
+Architecture: amd64
+Maintainer: Eng Academi <admin@engacademi.org>
+Installed-Size: {size}
+Depends: libc6 (>= 2.28)
+Recommends: libegl1, libgl1, libwayland-client0, libwayland-cursor0, libwayland-egl1, libx11-6, libx11-xcb1, libxcursor1, libxi6, libxkbcommon0, libxkbcommon-x11-0, xdg-utils
+Suggests: git, gnome-keyring
+Section: vcs
+Priority: optional
+Homepage: https://www.engacademi.org/trunk
+Description: version control for engineering designs
+ Trunk keeps the versions of a design and its simulation results on this
+ computer and in a project on Eng Academi, and pushes, pulls and compares them.
+ Designs arrive as files that KiCad, SPICE, CAD and other tools open.
+ .
+ This package has the desktop app (trunk-gui) and the command line (trunk).
+ Without the recommended packages, only the command line works, which is
+ enough for a server.

@@ -1,0 +1,556 @@
+{
+  "format": "engacademi.easim",
+  "schemaVersion": 1,
+  "engine": {
+    "id": "ea.phasor.graph",
+    "version": "1.0.0"
+  },
+  "model": "Physical electrical nets solved by ngspice; explicit scalar source/probe adapters.",
+  "units": {
+    "voltage": "V_RMS",
+    "frequency": "Hz",
+    "resistance": "ohm",
+    "capacitance": "F",
+    "sourcePhase": "degrees"
+  },
+  "design": {
+    "schemaVersion": 1,
+    "id": "portable-design",
+    "title": "ATtiny85 native GPIO follower",
+    "nodes": [
+      {
+        "id": "mcu",
+        "version": "1.0.0",
+        "position": {
+          "x": 100,
+          "y": 100
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "custom",
+          "reference": "U1",
+          "values": {},
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": {
+            "id": "kicad-3867a2b4-c621-49a1-a8de-b26e5417f2c5",
+            "version": 1,
+            "name": "ATtiny85-20P",
+            "description": "",
+            "category": "KiCad symbols",
+            "tags": [
+              "kicad",
+              "multi-unit"
+            ],
+            "pins": [
+              {
+                "id": "pin-1",
+                "name": "1 RESET/PB5",
+                "node": "terminal-pin-1",
+                "port": "p",
+                "side": "left",
+                "direction": "bidirectional",
+                "electricalType": "bidirectional"
+              },
+              {
+                "id": "pin-2",
+                "name": "2 XTAL1/PB3",
+                "node": "terminal-pin-2",
+                "port": "p",
+                "side": "left",
+                "direction": "bidirectional",
+                "electricalType": "bidirectional"
+              },
+              {
+                "id": "pin-3",
+                "name": "3 XTAL2/PB4",
+                "node": "terminal-pin-3",
+                "port": "p",
+                "side": "left",
+                "direction": "bidirectional",
+                "electricalType": "bidirectional"
+              },
+              {
+                "id": "pin-4",
+                "name": "4 GND",
+                "node": "terminal-pin-4",
+                "port": "p",
+                "side": "left",
+                "direction": "bidirectional",
+                "electricalType": "power_in"
+              },
+              {
+                "id": "pin-5",
+                "name": "5 AREF/PB0",
+                "node": "terminal-pin-5",
+                "port": "p",
+                "side": "right",
+                "direction": "bidirectional",
+                "electricalType": "bidirectional"
+              },
+              {
+                "id": "pin-6",
+                "name": "6 PB1",
+                "node": "terminal-pin-6",
+                "port": "p",
+                "side": "right",
+                "direction": "bidirectional",
+                "electricalType": "bidirectional"
+              },
+              {
+                "id": "pin-7",
+                "name": "7 PB2",
+                "node": "terminal-pin-7",
+                "port": "p",
+                "side": "right",
+                "direction": "bidirectional",
+                "electricalType": "bidirectional"
+              },
+              {
+                "id": "pin-8",
+                "name": "8 VCC",
+                "node": "terminal-pin-8",
+                "port": "p",
+                "side": "right",
+                "direction": "bidirectional",
+                "electricalType": "power_in"
+              }
+            ],
+            "nodes": [
+              {
+                "id": "terminal-pin-1",
+                "kind": "electrical",
+                "version": "1.0.0",
+                "position": {
+                  "x": 40,
+                  "y": 40
+                },
+                "params": {
+                  "device": "junction",
+                  "reference": "N1",
+                  "values": {},
+                  "rotation": 0,
+                  "mirrored": false,
+                  "netLabel": "",
+                  "model": null,
+                  "definition": null
+                }
+              },
+              {
+                "id": "terminal-pin-2",
+                "kind": "electrical",
+                "version": "1.0.0",
+                "position": {
+                  "x": 40,
+                  "y": 64
+                },
+                "params": {
+                  "device": "junction",
+                  "reference": "N2",
+                  "values": {},
+                  "rotation": 0,
+                  "mirrored": false,
+                  "netLabel": "",
+                  "model": null,
+                  "definition": null
+                }
+              },
+              {
+                "id": "terminal-pin-3",
+                "kind": "electrical",
+                "version": "1.0.0",
+                "position": {
+                  "x": 40,
+                  "y": 88
+                },
+                "params": {
+                  "device": "junction",
+                  "reference": "N3",
+                  "values": {},
+                  "rotation": 0,
+                  "mirrored": false,
+                  "netLabel": "",
+                  "model": null,
+                  "definition": null
+                }
+              },
+              {
+                "id": "terminal-pin-4",
+                "kind": "electrical",
+                "version": "1.0.0",
+                "position": {
+                  "x": 40,
+                  "y": 112
+                },
+                "params": {
+                  "device": "junction",
+                  "reference": "N4",
+                  "values": {},
+                  "rotation": 0,
+                  "mirrored": false,
+                  "netLabel": "",
+                  "model": null,
+                  "definition": null
+                }
+              },
+              {
+                "id": "terminal-pin-5",
+                "kind": "electrical",
+                "version": "1.0.0",
+                "position": {
+                  "x": 40,
+                  "y": 136
+                },
+                "params": {
+                  "device": "junction",
+                  "reference": "N5",
+                  "values": {},
+                  "rotation": 0,
+                  "mirrored": false,
+                  "netLabel": "",
+                  "model": null,
+                  "definition": null
+                }
+              },
+              {
+                "id": "terminal-pin-6",
+                "kind": "electrical",
+                "version": "1.0.0",
+                "position": {
+                  "x": 40,
+                  "y": 160
+                },
+                "params": {
+                  "device": "junction",
+                  "reference": "N6",
+                  "values": {},
+                  "rotation": 0,
+                  "mirrored": false,
+                  "netLabel": "",
+                  "model": null,
+                  "definition": null
+                }
+              },
+              {
+                "id": "terminal-pin-7",
+                "kind": "electrical",
+                "version": "1.0.0",
+                "position": {
+                  "x": 40,
+                  "y": 184
+                },
+                "params": {
+                  "device": "junction",
+                  "reference": "N7",
+                  "values": {},
+                  "rotation": 0,
+                  "mirrored": false,
+                  "netLabel": "",
+                  "model": null,
+                  "definition": null
+                }
+              },
+              {
+                "id": "terminal-pin-8",
+                "kind": "electrical",
+                "version": "1.0.0",
+                "position": {
+                  "x": 40,
+                  "y": 208
+                },
+                "params": {
+                  "device": "junction",
+                  "reference": "N8",
+                  "values": {},
+                  "rotation": 0,
+                  "mirrored": false,
+                  "netLabel": "",
+                  "model": null,
+                  "definition": null
+                }
+              }
+            ],
+            "edges": [],
+            "exposed": [],
+            "graphics": {
+              "version": 1,
+              "width": 200,
+              "height": 200,
+              "grid": 12.7,
+              "shapes": [
+                {
+                  "id": "native-0-2",
+                  "rotation": 0,
+                  "stroke": "#315a3d",
+                  "fill": "#f4f7eb",
+                  "strokeWidth": 1.5,
+                  "kind": "rectangle",
+                  "x": 60,
+                  "y": 40,
+                  "width": 80,
+                  "height": 120
+                }
+              ]
+            },
+            "kicad": {
+              "format": "kicad.symbol.v1",
+              "libraryId": "MCU_Microchip_ATtiny:ATtiny85-20P",
+              "source": "(symbol \"ATtiny85-20P\" (property \"Reference\" \"U\" (at 0 0 0) (effects (font (size 1 1)))) (property \"Value\" \"ATtiny85-20P\" (at 0 0 0) (effects (font (size 1 1)))) (property \"Footprint\" \"Package_DIP:DIP-8_W7.62mm\" (at 0 0 0) (effects (font (size 1 1)))) (symbol \"ATtiny85-20P_1_1\" (rectangle (start -4 6) (end 4 -6) (stroke (width 0.15) (type default)) (fill (type background))) (pin bidirectional line (at -6 4.5 0) (length 2) (name \"1 RESET/PB5\" (effects (font (size 1 1)))) (number \"1\" (effects (font (size 1 1))))) (pin bidirectional line (at -6 1.5 0) (length 2) (name \"2 XTAL1/PB3\" (effects (font (size 1 1)))) (number \"2\" (effects (font (size 1 1))))) (pin bidirectional line (at -6 -1.5 0) (length 2) (name \"3 XTAL2/PB4\" (effects (font (size 1 1)))) (number \"3\" (effects (font (size 1 1))))) (pin power_in line (at -6 -4.5 0) (length 2) (name \"4 GND\" (effects (font (size 1 1)))) (number \"4\" (effects (font (size 1 1))))) (pin bidirectional line (at 6 4.5 180) (length 2) (name \"5 AREF/PB0\" (effects (font (size 1 1)))) (number \"5\" (effects (font (size 1 1))))) (pin bidirectional line (at 6 1.5 180) (length 2) (name \"6 PB1\" (effects (font (size 1 1)))) (number \"6\" (effects (font (size 1 1))))) (pin bidirectional line (at 6 -1.5 180) (length 2) (name \"7 PB2\" (effects (font (size 1 1)))) (number \"7\" (effects (font (size 1 1))))) (pin power_in line (at 6 -4.5 180) (length 2) (name \"8 VCC\" (effects (font (size 1 1)))) (number \"8\" (effects (font (size 1 1)))))))",
+              "unit": 1,
+              "bodyStyle": 1,
+              "origin": {
+                "x": 100,
+                "y": 100
+              },
+              "pins": {
+                "pin-1": {
+                  "number": "1",
+                  "x": 40,
+                  "y": 55,
+                  "angle": 0,
+                  "length": 20,
+                  "hidden": false
+                },
+                "pin-2": {
+                  "number": "2",
+                  "x": 40,
+                  "y": 85,
+                  "angle": 0,
+                  "length": 20,
+                  "hidden": false
+                },
+                "pin-3": {
+                  "number": "3",
+                  "x": 40,
+                  "y": 115,
+                  "angle": 0,
+                  "length": 20,
+                  "hidden": false
+                },
+                "pin-4": {
+                  "number": "4",
+                  "x": 40,
+                  "y": 145,
+                  "angle": 0,
+                  "length": 20,
+                  "hidden": false
+                },
+                "pin-5": {
+                  "number": "5",
+                  "x": 160,
+                  "y": 55,
+                  "angle": 180,
+                  "length": 20,
+                  "hidden": false
+                },
+                "pin-6": {
+                  "number": "6",
+                  "x": 160,
+                  "y": 85,
+                  "angle": 180,
+                  "length": 20,
+                  "hidden": false
+                },
+                "pin-7": {
+                  "number": "7",
+                  "x": 160,
+                  "y": 115,
+                  "angle": 180,
+                  "length": 20,
+                  "hidden": false
+                },
+                "pin-8": {
+                  "number": "8",
+                  "x": 160,
+                  "y": 145,
+                  "angle": 180,
+                  "length": 20,
+                  "hidden": false
+                }
+              },
+              "simulation": {
+                "kind": "definition.v1",
+                "device": "mcu-attiny85-20p",
+                "version": "1",
+                "sourceHash": "36049cd00ccecee5a083725186d8224f24a1875a07ca1407fbcc1f978d3bd917",
+                "ports": {
+                  "pin1": "1",
+                  "pin2": "2",
+                  "pin3": "3",
+                  "pin4": "4",
+                  "pin5": "5",
+                  "pin6": "6",
+                  "pin7": "7",
+                  "pin8": "8"
+                },
+                "modelSource": "{\"id\":\"mcu-attiny85-20p\",\"version\":1,\"name\":\"ATtiny85-20P\",\"description\":\"GPIO interface model for DC, AC and transient circuit tests. Pinout and footprint follow KiCad; GPIO loading and drive are configurable ideal approximations. No firmware, CPU, peripherals, RF, supply sequencing or power-consumption emulation; output levels are independently driven test stimuli.\",\"category\":\"Microcontrollers\",\"tags\":[\"microcontroller\",\"GPIO\",\"interface-model\"],\"pins\":[{\"id\":\"pin1\",\"electricalType\":\"bidirectional\",\"name\":\"1 RESET/PB5\",\"node\":\"load1\",\"port\":\"p\",\"side\":\"left\",\"direction\":\"bidirectional\"},{\"id\":\"pin2\",\"electricalType\":\"bidirectional\",\"name\":\"2 XTAL1/PB3\",\"node\":\"load2\",\"port\":\"p\",\"side\":\"right\",\"direction\":\"bidirectional\"},{\"id\":\"pin3\",\"electricalType\":\"bidirectional\",\"name\":\"3 XTAL2/PB4\",\"node\":\"load3\",\"port\":\"p\",\"side\":\"left\",\"direction\":\"bidirectional\"},{\"id\":\"pin4\",\"electricalType\":\"power_in\",\"name\":\"4 GND\",\"node\":\"return\",\"port\":\"p\",\"side\":\"bottom\",\"direction\":\"input\"},{\"id\":\"pin5\",\"electricalType\":\"bidirectional\",\"name\":\"5 AREF/PB0\",\"node\":\"load5\",\"port\":\"p\",\"side\":\"left\",\"direction\":\"bidirectional\"},{\"id\":\"pin6\",\"electricalType\":\"bidirectional\",\"name\":\"6 PB1\",\"node\":\"load6\",\"port\":\"p\",\"side\":\"right\",\"direction\":\"bidirectional\"},{\"id\":\"pin7\",\"electricalType\":\"bidirectional\",\"name\":\"7 PB2\",\"node\":\"load7\",\"port\":\"p\",\"side\":\"left\",\"direction\":\"bidirectional\"},{\"id\":\"pin8\",\"electricalType\":\"power_in\",\"name\":\"8 VCC\",\"node\":\"load8\",\"port\":\"p\",\"side\":\"top\",\"direction\":\"input\"}],\"exposed\":[],\"nodes\":[{\"id\":\"return\",\"kind\":\"electrical\",\"version\":\"1.0.0\",\"position\":{\"x\":0,\"y\":0},\"params\":{\"device\":\"junction\",\"reference\":\"N1\",\"values\":{},\"rotation\":0,\"mirrored\":false,\"netLabel\":\"\",\"model\":null,\"definition\":null}},{\"id\":\"load1\",\"kind\":\"electrical\",\"version\":\"1.0.0\",\"position\":{\"x\":0,\"y\":0},\"params\":{\"device\":\"resistor\",\"reference\":\"R1\",\"values\":{\"value\":\"1T\"},\"rotation\":0,\"mirrored\":false,\"netLabel\":\"\",\"model\":null,\"definition\":null}},{\"id\":\"cap1\",\"kind\":\"electrical\",\"version\":\"1.0.0\",\"position\":{\"x\":0,\"y\":0},\"params\":{\"device\":\"capacitor\",\"reference\":\"C1\",\"values\":{\"value\":\"1p\",\"esr\":\"0\"},\"rotation\":0,\"mirrored\":false,\"netLabel\":\"\",\"model\":null,\"definition\":null}},{\"id\":\"load2\",\"kind\":\"electrical\",\"version\":\"1.0.0\",\"position\":{\"x\":0,\"y\":0},\"params\":{\"device\":\"resistor\",\"reference\":\"R2\",\"values\":{\"value\":\"1T\"},\"rotation\":0,\"mirrored\":false,\"netLabel\":\"\",\"model\":null,\"definition\":null}},{\"id\":\"cap2\",\"kind\":\"electrical\",\"version\":\"1.0.0\",\"position\":{\"x\":0,\"y\":0},\"params\":{\"device\":\"capacitor\",\"reference\":\"C2\",\"values\":{\"value\":\"1p\",\"esr\":\"0\"},\"rotation\":0,\"mirrored\":false,\"netLabel\":\"\",\"model\":null,\"definition\":null}},{\"id\":\"load3\",\"kind\":\"electrical\",\"version\":\"1.0.0\",\"position\":{\"x\":0,\"y\":0},\"params\":{\"device\":\"resistor\",\"reference\":\"R3\",\"values\":{\"value\":\"1T\"},\"rotation\":0,\"mirrored\":false,\"netLabel\":\"\",\"model\":null,\"definition\":null}},{\"id\":\"cap3\",\"kind\":\"electrical\",\"version\":\"1.0.0\",\"position\":{\"x\":0,\"y\":0},\"params\":{\"device\":\"capacitor\",\"reference\":\"C3\",\"values\":{\"value\":\"1p\",\"esr\":\"0\"},\"rotation\":0,\"mirrored\":false,\"netLabel\":\"\",\"model\":null,\"definition\":null}},{\"id\":\"load5\",\"kind\":\"electrical\",\"version\":\"1.0.0\",\"position\":{\"x\":0,\"y\":0},\"params\":{\"device\":\"resistor\",\"reference\":\"R4\",\"values\":{\"value\":\"1T\"},\"rotation\":0,\"mirrored\":false,\"netLabel\":\"\",\"model\":null,\"definition\":null}},{\"id\":\"cap5\",\"kind\":\"electrical\",\"version\":\"1.0.0\",\"position\":{\"x\":0,\"y\":0},\"params\":{\"device\":\"capacitor\",\"reference\":\"C4\",\"values\":{\"value\":\"1p\",\"esr\":\"0\"},\"rotation\":0,\"mirrored\":false,\"netLabel\":\"\",\"model\":null,\"definition\":null}},{\"id\":\"load6\",\"kind\":\"electrical\",\"version\":\"1.0.0\",\"position\":{\"x\":0,\"y\":0},\"params\":{\"device\":\"resistor\",\"reference\":\"R5\",\"values\":{\"value\":\"1T\"},\"rotation\":0,\"mirrored\":false,\"netLabel\":\"\",\"model\":null,\"definition\":null}},{\"id\":\"cap6\",\"kind\":\"electrical\",\"version\":\"1.0.0\",\"position\":{\"x\":0,\"y\":0},\"params\":{\"device\":\"capacitor\",\"reference\":\"C5\",\"values\":{\"value\":\"1p\",\"esr\":\"0\"},\"rotation\":0,\"mirrored\":false,\"netLabel\":\"\",\"model\":null,\"definition\":null}},{\"id\":\"load7\",\"kind\":\"electrical\",\"version\":\"1.0.0\",\"position\":{\"x\":0,\"y\":0},\"params\":{\"device\":\"resistor\",\"reference\":\"R6\",\"values\":{\"value\":\"1T\"},\"rotation\":0,\"mirrored\":false,\"netLabel\":\"\",\"model\":null,\"definition\":null}},{\"id\":\"cap7\",\"kind\":\"electrical\",\"version\":\"1.0.0\",\"position\":{\"x\":0,\"y\":0},\"params\":{\"device\":\"capacitor\",\"reference\":\"C6\",\"values\":{\"value\":\"1p\",\"esr\":\"0\"},\"rotation\":0,\"mirrored\":false,\"netLabel\":\"\",\"model\":null,\"definition\":null}},{\"id\":\"load8\",\"kind\":\"electrical\",\"version\":\"1.0.0\",\"position\":{\"x\":0,\"y\":0},\"params\":{\"device\":\"resistor\",\"reference\":\"R7\",\"values\":{\"value\":\"1T\"},\"rotation\":0,\"mirrored\":false,\"netLabel\":\"\",\"model\":null,\"definition\":null}},{\"id\":\"cap8\",\"kind\":\"electrical\",\"version\":\"1.0.0\",\"position\":{\"x\":0,\"y\":0},\"params\":{\"device\":\"capacitor\",\"reference\":\"C7\",\"values\":{\"value\":\"1p\",\"esr\":\"0\"},\"rotation\":0,\"mirrored\":false,\"netLabel\":\"\",\"model\":null,\"definition\":null}}],\"edges\":[{\"id\":\"wire-0\",\"from\":\"load1\",\"output\":\"n\",\"to\":\"return\",\"input\":\"p\"},{\"id\":\"wire-1\",\"from\":\"load1\",\"output\":\"p\",\"to\":\"cap1\",\"input\":\"p\"},{\"id\":\"wire-2\",\"from\":\"cap1\",\"output\":\"n\",\"to\":\"return\",\"input\":\"p\"},{\"id\":\"wire-3\",\"from\":\"load2\",\"output\":\"n\",\"to\":\"return\",\"input\":\"p\"},{\"id\":\"wire-4\",\"from\":\"load2\",\"output\":\"p\",\"to\":\"cap2\",\"input\":\"p\"},{\"id\":\"wire-5\",\"from\":\"cap2\",\"output\":\"n\",\"to\":\"return\",\"input\":\"p\"},{\"id\":\"wire-6\",\"from\":\"load3\",\"output\":\"n\",\"to\":\"return\",\"input\":\"p\"},{\"id\":\"wire-7\",\"from\":\"load3\",\"output\":\"p\",\"to\":\"cap3\",\"input\":\"p\"},{\"id\":\"wire-8\",\"from\":\"cap3\",\"output\":\"n\",\"to\":\"return\",\"input\":\"p\"},{\"id\":\"wire-9\",\"from\":\"load5\",\"output\":\"n\",\"to\":\"return\",\"input\":\"p\"},{\"id\":\"wire-10\",\"from\":\"load5\",\"output\":\"p\",\"to\":\"cap5\",\"input\":\"p\"},{\"id\":\"wire-11\",\"from\":\"cap5\",\"output\":\"n\",\"to\":\"return\",\"input\":\"p\"},{\"id\":\"wire-12\",\"from\":\"load6\",\"output\":\"n\",\"to\":\"return\",\"input\":\"p\"},{\"id\":\"wire-13\",\"from\":\"load6\",\"output\":\"p\",\"to\":\"cap6\",\"input\":\"p\"},{\"id\":\"wire-14\",\"from\":\"cap6\",\"output\":\"n\",\"to\":\"return\",\"input\":\"p\"},{\"id\":\"wire-15\",\"from\":\"load7\",\"output\":\"n\",\"to\":\"return\",\"input\":\"p\"},{\"id\":\"wire-16\",\"from\":\"load7\",\"output\":\"p\",\"to\":\"cap7\",\"input\":\"p\"},{\"id\":\"wire-17\",\"from\":\"cap7\",\"output\":\"n\",\"to\":\"return\",\"input\":\"p\"},{\"id\":\"wire-18\",\"from\":\"load8\",\"output\":\"n\",\"to\":\"return\",\"input\":\"p\"},{\"id\":\"wire-19\",\"from\":\"load8\",\"output\":\"p\",\"to\":\"cap8\",\"input\":\"p\"},{\"id\":\"wire-20\",\"from\":\"cap8\",\"output\":\"n\",\"to\":\"return\",\"input\":\"p\"}],\"physical\":{\"footprint\":\"Package_DIP:DIP-8_W7.62mm\",\"pads\":{\"pin1\":\"1\",\"pin2\":\"2\",\"pin3\":\"3\",\"pin4\":\"4\",\"pin5\":\"5\",\"pin6\":\"6\",\"pin7\":\"7\",\"pin8\":\"8\"}},\"firmware\":{\"profile\":\"ea.mcu.firmware.v1\",\"device\":\"attiny85-20p\",\"format\":\"c\",\"name\":\"input-follower.c\",\"content\":\"#include <avr/io.h>\\nint main(void){DDRB=(1<<PB0);while(1){if(PINB&(1<<PB1))PORTB|=(1<<PB0);else PORTB&=~(1<<PB0);}}\",\"clockHz\":1000000}}",
+                "modelHash": "d3f8dc842513d12d3cfc6e9609d80870972e3116e2fec28880177ab5706647e7"
+              }
+            },
+            "physical": {
+              "footprint": "Package_DIP:DIP-8_W7.62mm",
+              "pads": {
+                "pin-1": "1",
+                "pin-2": "2",
+                "pin-3": "3",
+                "pin-4": "4",
+                "pin-5": "5",
+                "pin-6": "6",
+                "pin-7": "7",
+                "pin-8": "8"
+              }
+            }
+          },
+          "kicad": {
+            "groupId": "physical-mcu",
+            "reference": "U1"
+          }
+        }
+      },
+      {
+        "id": "ground",
+        "version": "1.0.0",
+        "position": {
+          "x": 450,
+          "y": 100
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "ground",
+          "reference": "G1",
+          "values": {},
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "supply",
+        "version": "1.0.0",
+        "position": {
+          "x": 800,
+          "y": 100
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "voltage-dc",
+          "reference": "V1",
+          "values": {
+            "value": "5",
+            "ac": "1"
+          },
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "input",
+        "version": "1.0.0",
+        "position": {
+          "x": 100,
+          "y": 380
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "voltage-pulse",
+          "reference": "V2",
+          "values": {
+            "value": "0",
+            "ac": "1",
+            "high": "5",
+            "delay": ".0001",
+            "rise": "1n",
+            "fall": "1n",
+            "width": ".0002",
+            "period": ".0004"
+          },
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      },
+      {
+        "id": "load",
+        "version": "1.0.0",
+        "position": {
+          "x": 450,
+          "y": 380
+        },
+        "kind": "electrical",
+        "params": {
+          "device": "resistor",
+          "reference": "R1",
+          "values": {
+            "value": "1k"
+          },
+          "rotation": 0,
+          "mirrored": false,
+          "netLabel": "",
+          "model": null,
+          "definition": null
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "wire0",
+        "from": "supply",
+        "output": "n",
+        "to": "ground",
+        "input": "g"
+      },
+      {
+        "id": "wire1",
+        "from": "input",
+        "output": "n",
+        "to": "ground",
+        "input": "g"
+      },
+      {
+        "id": "wire2",
+        "from": "load",
+        "output": "n",
+        "to": "ground",
+        "input": "g"
+      },
+      {
+        "id": "wire3",
+        "from": "mcu",
+        "output": "pin-4",
+        "to": "ground",
+        "input": "g"
+      },
+      {
+        "id": "wire4",
+        "from": "mcu",
+        "output": "pin-8",
+        "to": "supply",
+        "input": "p"
+      },
+      {
+        "id": "wire5",
+        "from": "mcu",
+        "output": "pin-5",
+        "to": "load",
+        "input": "p"
+      },
+      {
+        "id": "wire6",
+        "from": "mcu",
+        "output": "pin-6",
+        "to": "input",
+        "input": "p"
+      }
+    ]
+  },
+  "designSha256": "444244fcca5cd9dd9aa6c1a30fc89d7ed298b4d40778a2e994c52f56e490bb47"
+}

@@ -1,79 +1,102 @@
 # Trunk
 
-Trunk versions an engineering design and its simulation results in one Git history. The Windows desktop client shows two branch revisions side by side. The Rust CLI works from PowerShell, Command Prompt and Unix shells. Both clients sign in to the same Eng Academi account and synchronize with the same website project.
+Trunk keeps every version of your engineering designs and simulation results, on your computer and in your project on [Eng Academi](https://www.engacademi.org). Push, pull and compare circuits, boards, 3D models and measurements, and keep working in KiCad, SPICE, CAD or the browser.
 
-## Open the Windows app
+![Trunk: what is on this computer beside what is in the cloud, with every change in words](docs/pictures/this-computer-and-the-cloud.webp)
 
-[Download the Windows x64 preview](preview/Trunk-0.5.1-windows-x64.zip) · [Verify the archive](preview/Trunk-0.5.1-windows-x64.zip.sha256)
+## Get it
 
-Extract the x64 ZIP and launch **trunk-gui.exe**. After sign-in, My projects lists the website projects you own or collaborate on. Select **Sign up** to create an Eng Academi account. Choose a website project or **Open sample project**. If the server exposes only the website workspace, Trunk shows its files and simulation branches. The Eng Academi production site hosts project repositories for desktop and terminal sync. The account menu at the bottom left shows your username and provides project navigation and sign-out.
+| | |
+| --- | --- |
+| **Windows 10 and 11** | [Installer or ZIP](https://www.engacademi.org/trunk#download). The installer needs no administrator rights. The ZIP runs without installing. |
+| **Linux** | [AppImage, Debian and Ubuntu package, or archive](https://www.engacademi.org/trunk#download). Any distribution since 2018, on x86-64. |
+| **Mac** | A version is planned. Projects work in your browser today. |
 
-**Branches** shows the current branch, other local tips and fetched tips. Follow the parent connections or search by name, then select **Compare with current**. Linked projects also expose the website simulation branch graph, including recorded source branches and creators.
+One download has the app and the `trunk` command. You need nothing else, not even Git. [Step by step for each system, in a computer lab, and how to remove it](docs/INSTALL.md)
 
-Choose a second branch. Select a committed OBJ or STL to rotate, pan and zoom the mesh, or select an Eng Academi EASIM schematic to pan and zoom the circuit. Click a difference to focus and highlight it. **Overlay** draws the original and changed outlines in one coordinate system. Click blank canvas space to leave the focused difference. CSV comparisons offer a worksheet for each revision and configurable charts. Two-column numeric results open as a line plot. Eng Academi CAD checkpoints also expose native feature fields and supported drawing dimensions. For native STEP or other CAD formats, commit a tessellated OBJ or STL export alongside the design. [Windows account menu](validation/native-account.png) · [Interactive overlay](validation/native-overlay.png) · [Circuit comparison](validation/native-schematic.png)
+Windows warns about programs that few people have downloaded yet, and it will warn about this one. [What it says, and how to see that your file is the right one](docs/INSTALL.md#check-the-download)
 
-Use **Pull** to retrieve newer revisions, **Push** to share the current branch, or **Review merge** to inspect source and target before a merge. In the website project, open **Version control** and select the latest commit to see its parents and changed files. [Live production test](validation/live-project.md) · [Windows installation](packaging/README.md) · [User flows and interactive mockups](design/USER_FLOWS.md)
+## The first five minutes
 
-## Simulation file formats
+**In the app.** Open Trunk and sign in with your browser. Choose a project under **In the cloud** and press **Copy here**. From then on you see both sides: what is on this computer and what is in the cloud, with every change in words. Edit your files in your own programs. The green button always says what it will do, such as **Commit 2 files, pull 1 and push**.
 
-Trunk keeps the exact committed bytes of every regular file. **Save revision…** in a comparison exports the selected branch’s file, including files above the desktop preview limit. Choose a new destination filename. Use the exported file with its original simulator or editor.
-
-The desktop selects a review from the filename and file contents. Depending on the format, that can be a schematic, mesh, drawing, waveform, worksheet, property comparison, image, source excerpt or container header. The catalog distinguishes website import, export, project attachment and connected-provider routes. [Website format inventory](research/website-formats.tsv) · [Coverage and verification](validation/formats.md) · [PCB pad and trace comparison](validation/native-format-board.png) · [Digital waveform comparison](validation/native-format-vcd.png)
-
-```sh
-trunk formats
-trunk formats board.kicad_pcb
-trunk export-file main results/drive.vcd --output saved-drive.vcd
-```
-
-## Use the operating system terminal
-
-After installing Git and Trunk on PATH, start in a directory that can hold a new working copy. Replace `motor-study` with a project slug you can access.
+**In a terminal.** Your browser opens once and asks you to approve the computer. Trunk never sees your password.
 
 ```sh
 trunk auth login
-trunk project list
-trunk clone motor-study motor-study
-cd motor-study
-trunk identity "Ada Engineer" "ada@example.org"
-trunk branch lower-cutoff
-trunk checkout lower-cutoff
-trunk run -- ngspice -b -r sweep.raw lowpass.cir
-trunk status
-trunk add -- lowpass.cir sweep.raw
-trunk diff --staged
-trunk commit --staged -m "Record the revised AC sweep"
-trunk push
-trunk diff main lower-cutoff
-trunk switch main
-trunk merge lower-cutoff
+trunk clone motor-study            # a project of yours, by its short name
+cd motor-study                     # edit its files in your own programs
+trunk status                       # what you changed
+trunk commit -m "Lower cutoff"     # save it as a version
+trunk push                         # your team sees it on the project page
+```
+
+**Your files are in a folder already?** Connect the folder to a project on the website:
+
+```sh
+trunk link your-project
+trunk commit -m "First version"
 trunk push
 ```
 
-Branch creation requires a first commit. The example assumes a baseline RC netlist and ngspice on PATH. To begin with your own files, open the project directory and run `trunk init`, `trunk identity`, `trunk commit -m "Baseline"`, and `trunk link motor-study`. Store tool caches and generated files to omit in `.gitignore`. Use appropriate merge attributes for CAD binaries. Independent engineering validation remains necessary after changing a model.
+## Files your tools open
 
-## Project service
+The cloud keeps one light file of each design. Your computer gets the files that your programs open, and what you change in them comes back into the design.
 
-The [Eng Academi website](https://github.com/engacademi/engacademi_web) owns memberships, quota, project branches and Git transport. In the project workspace, **Files → Trunk version control** lists pushed branches. Website-native solver snapshots and saved graphs can enter Trunk through their exported design and result files. [Sign-in and project sync](REMOTE.md) · [Terminal commands](src/README.md)
+| Design | On your computer | Or |
+| --- | --- | --- |
+| Circuit | KiCad schematic, which also simulates there | SPICE netlist for ngspice and LTspice |
+| Circuit board | KiCad project | |
+| 2D drawing | DXF or DWG, as it was saved | |
+| 3D model | STEP | SolidCraft, STL, 3MF, OBJ, glTF |
+| HDL and firmware | Source files | |
+| Results | CSV | VCD for digital waveforms |
 
-## Repository guide
+`trunk formats` shows the choices, and `trunk formats set circuit cir` changes one. Everything else in the folder, from measurements to reports, is kept exactly as it is. [More about file types](REMOTE.md#file-types)
+
+## Compare what matters
+
+![A circuit on this computer beside the one in the cloud, with the capacitor that differs marked in both](docs/pictures/circuit-here-and-in-the-cloud.webp)
+
+Trunk says what is different in the words of an engineer: a capacitor went from 1 µF to 4.7 µF, a bore from 26 mm to 38 mm, a track from 0.25 mm to 0.5 mm. The app draws circuits and boards as KiCad does, and turns two 3D models together. When two people changed the same design, Trunk combines what it can and asks about the rest before it does anything. Nothing is lost.
+
+## Large files
+
+Assemblies, meshes, point clouds and long recordings are files like any other, up to 5 GB each. Only the parts that changed are sent. To save space, `trunk clone --without-large` leaves them in the cloud until you `trunk get` one, and `trunk offload` frees their space again. [More about large files](REMOTE.md#large-files)
+
+## Without a network
+
+Save, compare, switch and merge as much as you like. Push when you are back. A push or a download that was interrupted goes on where it stopped.
+
+## Questions
+
+`trunk help` lists the commands, `trunk help push` explains one, and `trunk doctor` says what is wrong on this computer and what to do. For everything else [open an issue](https://github.com/engacademi/trunk/issues) or write to [admin@engacademi.org](mailto:admin@engacademi.org).
+
+[Signing in, sharing, file types and scripts](REMOTE.md) · [Install and remove](docs/INSTALL.md) · [Eng Academi](https://www.engacademi.org)
+
+## For developers
+
+Trunk is written in Rust. The command line and the app are two faces of one library. On Linux the tests need Git and a C compiler, and the one that uses the app in a real window needs Xvfb.
+
+```sh
+cargo run --bin trunk -- help                                        # the command
+cargo run --features desktop --bin trunk-gui                         # the app
+cargo test --locked --workspace --all-features                       # all tests, without a network or an account
+cargo test --locked --all-features --test app -- --ignored           # the app, used in a window of its own
+packaging/release.sh                                                 # every package, tested: docs/RELEASING.md
+```
+
+Released programs only talk to Eng Academi. `--features development-api` makes one that can also talk to a service on your own computer. [For development](REMOTE.md#the-service)
 
 | Directory | Contents |
 | --- | --- |
-| [src](src/README.md) | Shared Rust command dispatcher, authentication, local repository, remote transport and native desktop. |
-| [assets](assets/README.md) | Eng Academi mark, Windows icon and Podkova font. |
-| [tests](tests/README.md) | CLI and account regression checks. |
-| [examples](examples/README.md) | Electrical analog, digital and mechanical input projects. |
-| [design](design/README.md) | Desktop and web proposals with the complete workflow catalog. |
-| [research](research/README.md) | Pinned Git source inventory and implementation analysis. |
-| [packaging](packaging/README.md) | Build a portable Windows distribution, install CLI commands and export mockups. |
-| [validation](validation/README.md) | Native screenshots, reproducible checks and historical performance results. |
+| [src](src/README.md) | The library, the command line and [the desktop app](src/bin/desktop/README.md) |
+| [crates/files](crates/files/README.md) | Designs as the files of other programs, and back |
+| [crates/large](crates/large/README.md) | Files of several gigabytes |
+| [crates/viewer](crates/viewer/README.md) | Drawing engineering files and what changed in them |
+| [tests](tests/README.md) | What is tested, and how |
+| [packaging](packaging/README.md), [docs](docs/RELEASING.md) | Packages for Windows and Linux, and how a release is made |
+| [examples](examples/README.md) | Small designs to try it with |
+| [design](design/README.md), [research](research/README.md), [validation](validation/README.md) | Drafts, studies and measurements |
 
-## Build
-
-Install stable Rust and Git. Windows uses the MSVC toolchain, macOS uses Xcode command-line tools, and Linux needs OpenSSL, D-Bus, windowing and OpenGL development libraries. CI defines the Linux build packages. Standard release builds use the Eng Academi production API. The explicit `development-api` feature enables a loopback identity service for integration tests. [CI workflow](.github/workflows/trunk.yml)
-
-```sh
-cargo build --locked --release --features desktop --bins
-cargo test --locked --all-features
-```
+The [Eng Academi website](https://github.com/engacademi/engacademi_web) owns accounts, memberships and storage, and describes the protocol in its `docs/trunk/ARCHITECTURE.md`.

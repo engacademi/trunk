@@ -77,8 +77,9 @@ def main():
             if label == "candidate" and "--baseline" in sys.argv:
                 continue
             def materialize(name):
-                rel = "src/bin/desktop/"+name
-                return subprocess.check_output(["git","show",BASE+":"+rel],cwd=ROOT) if label=="baseline" else (ROOT/rel).read_bytes()
+                if label=="baseline":
+                    return subprocess.check_output(["git","show",BASE+":src/bin/desktop/"+name],cwd=ROOT)
+                return (ROOT/"crates/viewer/src"/name).read_bytes()
             (out/"scene.rs").write_bytes(materialize("scene.rs"))
             if label=="candidate":
                 for name in ["metrology.rs","electrical.rs","circuit-fields.tsv"]:

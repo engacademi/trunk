@@ -30,8 +30,8 @@ KiCad inspection caps nesting at 80, syntax tokens at 240,000 and populated fiel
 From the Trunk checkout, run the following with the pinned website checkout in `../source` or supply `TRUNK_WEBSITE_SOURCE`.
 
 ```powershell
-cargo test --release --locked --features desktop,development-api --bin trunk-gui formats_electrical -- --include-ignored --nocapture
-cargo clippy --locked --all-features --all-targets -- -D warnings
+cargo test --release --locked -p trunk-viewer formats_electrical -- --include-ignored --nocapture
+cargo clippy --locked --workspace --all-features --all-targets -- -D warnings
 ```
 
 Ten tests passed on Windows x64, including inspected copies of these five website specimens:

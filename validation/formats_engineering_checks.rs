@@ -1,7 +1,7 @@
 use super::*;
 const FIXTURES: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/validation/engineering-fixtures"
+    "/../../validation/engineering-fixtures"
 );
 fn fixture(name: &str) -> Vec<u8> {
     std::fs::read(std::path::Path::new(FIXTURES).join(name)).unwrap()
