@@ -63,12 +63,12 @@ Wine shows that the programs start and work through Windows' own functions for f
   "date": "2026-12-27",
   "notes": "https://github.com/engacademi/trunk/releases/tag/v1.0.0",
   "downloads": [
-    { "system": "windows", "label": "Installer", "note": "For Windows 10 and 11. Needs no administrator rights.", "url": "https://github.com/engacademi/trunk/releases/download/v1.0.0/trunk-1.0.0-windows-x86_64-setup.exe", "size": 10979343, "sha256": "…" }
+    { "system": "windows", "label": "Installer", "url": "https://github.com/engacademi/trunk/releases/download/v1.0.0/trunk-1.0.0-windows-x86_64-setup.exe", "size": 10979343, "sha256": "…" }
   ]
 }
 ```
 
-The website translates `label` and `note`, so whoever changes one in `packaging/packages.py` changes it in the website's language files too. `date` is the day of the commit.
+The website translates `label`, so whoever changes one in `packaging/packages.py` changes it in the website's language files too. `date` is the day of the commit.
 
 ## The website's converters
 
@@ -88,6 +88,12 @@ Trunk makes STEP files with the command line program of [SolidCraft](https://git
 The archives lie on release 1.0.0. They are only made again for another version of SolidCraft, and then get the address of that release in `engine.rs`. Do not delete that release: every Trunk that knows its address looks there.
 
 **What the licence asks of us.** SolidCraft is under the MIT or the Apache 2.0 licence, as one chooses. Whoever passes it on has to pass on the licence, the notice with the names of its authors, and the licences of the software inside it. All of them are in the archive, with a note that says where it comes from, that Eng Academi packed it, and that nothing in it is changed. SolidCraft's name, logo and look are under a licence of their own (`LICENSE-BRAND` in its repository): they may be passed on as a part of SolidCraft, and not be used in or for another product. We pass on SolidCraft's own program unchanged and under its own name, and use none of these in Trunk.
+
+## Trunk's own licence
+
+[LICENSE.md](../LICENSE.md) is the Functional Source License 1.1 with Apache 2.0 as its future licence, in the official words. A release needs no work for it: `packaging/notices.py` puts the text at the beginning of `LICENSES.txt`, which is in every package, and two years after a version came out Apache 2.0 applies to it by itself.
+
+The owner of the code can choose a more open licence at any time, also for versions that are out. A stricter one counts only for versions that come later.
 
 ## Signing
 

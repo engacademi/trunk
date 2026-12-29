@@ -8,4 +8,4 @@ trunk-gui.exe. In a terminal in this folder, sign in once:
 The installer on https://www.engacademi.org/trunk puts both in the Start menu and in every terminal instead.
 
 To remove Trunk, delete this folder. Your projects stay where they are.
-The software that Trunk contains, and its licences: LICENSES.txt
+The licence of Trunk, and those of the software that it contains: LICENSES.txt

@@ -81,7 +81,7 @@ The first time a project with a 3D model arrives, Trunk gets a converter of abou
 
 ## Check the download
 
-Every download has a SHA-256 checksum on [the download page](https://www.engacademi.org/trunk#download) and in `SHA256SUMS` on [the release](https://github.com/engacademi/trunk/releases). When yours is the same, the file arrived whole and nobody changed it on the way.
+`SHA256SUMS` on [the release](https://github.com/engacademi/trunk/releases) has a SHA-256 checksum for every download. When yours is the same, the file arrived whole and nobody changed it on the way.
 
 ```powershell
 Get-FileHash .\trunk-1.0.0-windows-x86_64-setup.exe      # Windows, in PowerShell

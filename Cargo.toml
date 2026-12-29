@@ -5,12 +5,14 @@ members = ["crates/files", "crates/large", "crates/viewer"]
 [workspace.package]
 version = "1.0.0"
 edition = "2021"
+license = "FSL-1.1-ALv2"
 publish = false
 
 [package]
 name = "engacademi-trunk"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish.workspace = true
 default-run = "trunk"
 description = "Version engineering designs and simulation results with Eng Academi"

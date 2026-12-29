@@ -30,13 +30,13 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 WHEN = int(os.environ.get("SOURCE_DATE_EPOCH", 0))
 RELEASES = "https://github.com/engacademi/trunk/releases"
-# What the website offers, in its order. It translates the labels and notes, so change them there as well.
+# What the website offers, in its order. It translates the labels, so change them there as well.
 DOWNLOADS = [
-    ("windows", "Installer", "For Windows 10 and 11. Needs no administrator rights.", "trunk-{}-windows-x86_64-setup.exe"),
-    ("windows", "ZIP, without installing", "", "trunk-{}-windows-x86_64.zip"),
-    ("linux", "AppImage", "For most distributions. Make it executable, then open it.", "trunk-{}-linux-x86_64.AppImage"),
-    ("linux", "Debian and Ubuntu package", "", "trunk_{}_amd64.deb"),
-    ("linux", "Archive with both programs", "", "trunk-{}-linux-x86_64.tar.gz"),
+    ("windows", "Installer", "trunk-{}-windows-x86_64-setup.exe"),
+    ("windows", "ZIP, without installing", "trunk-{}-windows-x86_64.zip"),
+    ("linux", "AppImage", "trunk-{}-linux-x86_64.AppImage"),
+    ("linux", "Debian and Ubuntu package", "trunk_{}_amd64.deb"),
+    ("linux", "Archive with both programs", "trunk-{}-linux-x86_64.tar.gz"),
 ]
 
 
@@ -198,11 +198,11 @@ def windows(programs, notices, output):
 def announce(output):
     """What the website and `trunk update` read. The files themselves belong on the GitHub release of this version."""
     number, downloads, sums = version(), [], []
-    for system, label, note, name in DOWNLOADS:
+    for system, label, name in DOWNLOADS:
         path = output / name.format(number)
         data = path.read_bytes()
         sum = hashlib.sha256(data).hexdigest()
-        downloads.append({"system": system, "label": label, "note": note, "url": f"{RELEASES}/download/v{number}/{path.name}",
+        downloads.append({"system": system, "label": label, "url": f"{RELEASES}/download/v{number}/{path.name}",
                           "size": len(data), "sha256": sum})
         sums.append(f"{sum}  {path.name}\n")
     # The small archives of the 3D engine are on a release too, when they are new.
