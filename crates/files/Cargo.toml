@@ -2,6 +2,7 @@
 name = "trunk-files"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish.workspace = true
 description = "The files other programs open, made from an Eng Academi design, and their edits brought back into it"
 

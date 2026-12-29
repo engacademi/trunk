@@ -11,4 +11,4 @@ Open a new terminal, then sign in once:
 To remove them again, delete these files from ~/.local. Your projects stay where they are.
 
 More: https://www.engacademi.org/trunk
-The software that Trunk contains, and its licences: share/doc/trunk/LICENSES.txt
+The licence of Trunk, and those of the software that it contains: share/doc/trunk/LICENSES.txt

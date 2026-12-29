@@ -100,3 +100,11 @@ Released programs only talk to Eng Academi. `--features development-api` makes o
 | [design](design/README.md), [research](research/README.md), [validation](validation/README.md) | Drafts, studies and measurements |
 
 The [Eng Academi website](https://github.com/engacademi/engacademi_web) owns accounts, memberships and storage, and describes the protocol in its `docs/trunk/ARCHITECTURE.md`.
+
+## Licence
+
+Trunk is free to use, at home and at work. You may read, change and pass on its code. One thing is not allowed: to offer it to others in a commercial product or service that competes with Trunk or with Eng Academi. Two years after a version came out it is under the Apache License 2.0 as well, without that limit.
+
+[LICENSE.md](LICENSE.md) has the exact terms, and only they count: the Functional Source License 1.1, with Apache 2.0 as its future licence. They cover version 1.0.0 too, although its downloads do not contain them yet.
+
+Your designs stay yours. The software of others in Trunk keeps its own licences, which are in `LICENSES.txt` beside the program.

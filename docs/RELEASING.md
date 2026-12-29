@@ -89,6 +89,12 @@ The archives lie on release 1.0.0. They are only made again for another version 
 
 **What the licence asks of us.** SolidCraft is under the MIT or the Apache 2.0 licence, as one chooses. Whoever passes it on has to pass on the licence, the notice with the names of its authors, and the licences of the software inside it. All of them are in the archive, with a note that says where it comes from, that Eng Academi packed it, and that nothing in it is changed. SolidCraft's name, logo and look are under a licence of their own (`LICENSE-BRAND` in its repository): they may be passed on as a part of SolidCraft, and not be used in or for another product. We pass on SolidCraft's own program unchanged and under its own name, and use none of these in Trunk.
 
+## Trunk's own licence
+
+[LICENSE.md](../LICENSE.md) is the Functional Source License 1.1 with Apache 2.0 as its future licence, in the official words. A release needs no work for it: `packaging/notices.py` puts the text at the beginning of `LICENSES.txt`, which is in every package, and two years after a version came out Apache 2.0 applies to it by itself.
+
+The owner of the code can choose a more open licence at any time, also for versions that are out. A stricter one counts only for versions that come later.
+
 ## Signing
 
 Trunk's Windows files are not signed yet. Windows therefore warns about them, and [the installation guide](INSTALL.md#what-windows-says) says what people see. A signature shows who made the file. It does not end the warning at once: that takes some weeks and enough downloads, with any certificate. The exception is the Microsoft Store.

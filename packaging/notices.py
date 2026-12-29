@@ -1,4 +1,4 @@
-"""Writes the licences of everything that the programs contain:  notices.py TARGET FOLDER
+"""Writes Trunk's licence and those of everything that the programs contain:  notices.py TARGET FOLDER
 
 Every crate that Cargo links for TARGET, the C libraries inside them, the fonts, and what the compiler adds. It stops
 when a new dependency comes without its licence, so that somebody looks at it.
@@ -39,8 +39,8 @@ def linked(target):
     metadata = json.loads(cargo("metadata", "--locked", "--features", "desktop", "--format-version", "1",
                                 "--filter-platform", target))
     crates = [crate for crate in metadata["packages"] if (crate["name"], "v" + crate["version"]) in names]
-    version = next(crate["version"] for crate in crates if crate["name"] == "engacademi-trunk")
-    return version, sorted((crate for crate in crates if crate["source"]), key=lambda crate: (crate["name"], crate["version"]))
+    trunk = next(crate for crate in crates if crate["name"] == "engacademi-trunk")
+    return trunk, sorted((crate for crate in crates if crate["source"]), key=lambda crate: (crate["name"], crate["version"]))
 
 
 def own_files(crate):
@@ -78,10 +78,15 @@ def texts(crates):
 
 
 def write(target, folder):
-    version, crates = linked(target)
+    trunk, crates = linked(target)
+    terms = (ROOT / "LICENSE.md").read_text()
+    if trunk["license"] not in terms.split():
+        sys.exit(f"LICENSE.md is not {trunk['license']}, which Cargo.toml names.")
     system = "Windows" if "windows" in target else "Linux"
     rust = subprocess.check_output(["rustc", "--version"], text=True).split()[1]
-    lines = [f"Trunk {version} for {system} contains the software listed here, with thanks to its authors.",
+    lines = [f"Trunk {trunk['version']} is under the licence that follows. After it come the licences of the software that Trunk contains.",
+             "", LINE, "Trunk", LINE, "", terms.strip("\n"), "", LINE, "The software that Trunk contains", LINE, "",
+             f"Trunk for {system} contains the software listed here, with thanks to its authors.",
              "Their licences follow the list, each once, with the names of the parts that are under it.", ""]
     groups, first = defaultdict(list), {}
     for line, found in texts(crates):
