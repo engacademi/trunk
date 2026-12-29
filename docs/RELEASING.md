@@ -63,12 +63,12 @@ Wine shows that the programs start and work through Windows' own functions for f
   "date": "2026-12-27",
   "notes": "https://github.com/engacademi/trunk/releases/tag/v1.0.0",
   "downloads": [
-    { "system": "windows", "label": "Installer", "note": "For Windows 10 and 11. Needs no administrator rights.", "url": "https://github.com/engacademi/trunk/releases/download/v1.0.0/trunk-1.0.0-windows-x86_64-setup.exe", "size": 10979343, "sha256": "…" }
+    { "system": "windows", "label": "Installer", "url": "https://github.com/engacademi/trunk/releases/download/v1.0.0/trunk-1.0.0-windows-x86_64-setup.exe", "size": 10979343, "sha256": "…" }
   ]
 }
 ```
 
-The website translates `label` and `note`, so whoever changes one in `packaging/packages.py` changes it in the website's language files too. `date` is the day of the commit.
+The website translates `label`, so whoever changes one in `packaging/packages.py` changes it in the website's language files too. `date` is the day of the commit.
 
 ## The website's converters
 
